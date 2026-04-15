@@ -1,0 +1,33 @@
+Package: iphRa
+Title: Integrated Public Health Risk Assessment Application
+Version: 0.0.0.9000
+Authors@R: 
+    person(given = "Saeed",
+           family = "Rahman",
+           role = c("aut", "cre"),
+           email = "saeed.rahman@reach-initiative.org")
+Description: A Shiny application for conducting Integrated Public Health Risk 
+    Assessments (IPHRA). Provides tools for survey design, data collection 
+    monitoring, quality assurance, data cleaning, analysis, and reporting for 
+    multi-sectoral humanitarian health assessments covering food security, 
+    WASH, health, nutrition, and mortality.
+License: CC BY 4.0
+Imports: 
+    config,
+    golem,
+    jsonlite,
+    R6,
+    rhandsontable,
+    shiny,
+    sortable,
+    tools,
+    zip
+Encoding: UTF-8
+LazyData: true
+RoxygenNote: 7.3.3
+Suggests: 
+    spelling,
+    testthat (>= 3.0.0),
+    mockr
+Config/testthat/edition: 3
+Language: en-US
