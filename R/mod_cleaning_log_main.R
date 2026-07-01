@@ -1,39 +1,44 @@
 #' cleaning_log_main UI Function
-#'
-#' @description A shiny Module.
-#'
-#' @param id,input,output,session Internal parameters for {shiny}.
-#'
 #' @noRd
-#'
-#' @importFrom shiny NS tagList
 mod_cleaning_log_main_ui <- function(id) {
   ns <- NS(id)
   tagList(
 
     br(),
 
-    # --- Top toolbar row: left and right aligned groups ---
+    # ── Header ────────────────────────────────────────────────────────────────
     fluidRow(
       column(
-        12,
-        div(
-          style = "display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;",
-
-          # --- Left group: main actions + checkbox ---
-          div(
-            style = "display: flex; align-items: center; gap: 8px;",
-            actionButton(ns("generate_log"), "Generate Initial Log", class = "btn-primary"),
-            actionButton(ns("validate_log"), "Validate Log", class = "btn-success"),
-            actionButton(ns("export_log"), "Export Log", class = "btn-warning"),
-            checkboxInput(ns("log_complete"), "Cleaning Log Complete", value = FALSE)
+        width = 12,
+        wellPanel(
+          style = "background:#f0f4f8; padding:12px 20px;",
+          h4("Data Cleaning", style = "margin-top:0;"),
+          tags$p(
+            style = "color:#555; font-size:0.9em; margin-bottom:10px;",
+            "Two sequential steps (standardization was already run in Data Validation):",
+            tags$ol(
+              tags$li(tags$strong("Generate Cleaning Log"), " — flags records with issues (outliers, inconsistencies, etc.)."),
+              tags$li(tags$strong("Apply Cleaning"), " — writes the corrected values back and produces the clean dataset.")
+            )
           ),
-
-          # --- Right group: add/remove rows ---
           div(
-            style = "display: flex; align-items: center; gap: 8px;",
-            actionButton(ns("add_rows"), "Add 5 Rows", class = "btn-info"),
-            actionButton(ns("remove_row"), "Remove Last Row", class = "btn-danger")
+            style = "display:flex; align-items:center; gap:10px; flex-wrap:wrap;",
+            actionButton(ns("btn_generate_log"),   tagList(icon("list-alt"),    " 1. Generate Log"),
+                         class = "btn-primary"),
+            actionButton(ns("btn_apply_cleaning"), tagList(icon("check"),       " 2. Apply Cleaning"),
+                         class = "btn-success"),
+            tags$span(style = "margin-left:16px;",
+                      downloadButton(ns("export_log"), tagList(icon("download"), " Export Log"),
+                                     class = "btn-warning btn-sm")),
+            tags$span(
+              fileInput(ns("import_log"), NULL, accept = ".xlsx",
+                        buttonLabel = tagList(icon("upload"), " Import Edited Log"),
+                        placeholder = "No file selected",
+                        width = "260px"),
+              style = "margin-left:4px;"
+            ),
+            checkboxInput(ns("log_complete"), "Cleaning complete — ready for Quality Checks",
+                          value = FALSE, width = "auto")
           )
         )
       )
@@ -41,475 +46,292 @@ mod_cleaning_log_main_ui <- function(id) {
 
     br(),
 
-    # --- Scrollable rhandsontable row ---
+    # ── Pipeline status ───────────────────────────────────────────────────────
+    fluidRow(
+      column(width = 12, uiOutput(ns("pipeline_status")))
+    ),
+
+    br(),
+
+    # ── Cleaning log table ────────────────────────────────────────────────────
     fluidRow(
       column(
-        12,
-        h4("Cleaning Log", style = "margin-top: 15px;"),
-        div(
-          style = "overflow-x: auto; width: 100%;",
-          rhandsontable::rHandsontableOutput(ns("log_table"))
+        width = 12,
+        uiOutput(ns("log_summary")),
+        tags$p(
+          style = "color:#666; font-size:0.85em;",
+          icon("info-circle"),
+          " Use ", tags$strong("Export Log"), " to edit corrections in Excel.",
+          " The table below is for review only."
+        ),
+        DT::DTOutput(ns("log_table"))
+      )
+    ),
+
+    br(), tags$hr(),
+
+    # ── Debug section ─────────────────────────────────────────────────────────
+    fluidRow(
+      column(
+        width = 12,
+        tags$details(
+          tags$summary(
+            style = "cursor:pointer; font-weight:bold; color:#666; font-size:0.9em; margin-bottom:8px;",
+            icon("bug"), " Debug — Step-by-step log (click to expand)"
+          ),
+          br(),
+          verbatimTextOutput(ns("debug_output"))
         )
       )
-    )
+    ),
 
+    br()
   )
 }
 
+
 #' cleaning_log_main Server Functions
-#'
 #' @noRd
 mod_cleaning_log_main_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # --- Reactive data store ---
-    log_data <- reactiveVal({
-      data.frame(
-        ID = 1:20,
-        Variable = paste0("var", 1:20),
-        Issue = sample(c("Missing", "Outlier", "Inconsistent", "Duplicate", "Other"), 20, replace = TRUE),
-        Comment = paste("Comment", 1:20),
-        Status = sample(c("Open", "Resolved", "Pending"), 20, replace = TRUE),
-        AssignedTo = sample(c("Alice", "Bob", "Charlie", "Dana", "Eve"), 20, replace = TRUE),
-        DateLogged = Sys.Date() - sample(1:100, 20, replace = TRUE),
-        stringsAsFactors = FALSE
+    # ── Debug log ─────────────────────────────────────────────────────────────
+    debug_log <- reactiveVal(character(0))
+    dbg <- function(...) {
+      msg <- paste0("[", format(Sys.time(), "%H:%M:%S"), "] ", paste(..., sep = " "))
+      isolate(debug_log(c(debug_log(), msg)))
+    }
+
+    output$debug_output <- renderPrint({
+      msgs <- debug_log()
+      if (length(msgs) == 0) cat("(no steps run yet)\n")
+      else cat(paste(msgs, collapse = "\n"), "\n")
+    })
+
+    # ── Helper: suppress all showNotification calls during bulk operations ───────
+    # Directly replaces shiny::showNotification with a no-op for the duration,
+    # then restores it. Catches notifications from phr internals too.
+    with_silent_notify <- function(expr) {
+      shiny_ns <- asNamespace("shiny")
+      old_fn   <- get("showNotification", envir = shiny_ns)
+      unlockBinding("showNotification", shiny_ns)
+      assign("showNotification", function(...) invisible(NULL), envir = shiny_ns)
+      on.exit({
+        assign("showNotification", old_fn, envir = shiny_ns)
+        lockBinding("showNotification", shiny_ns)
+      }, add = TRUE)
+      force(expr)
+    }
+
+    # ── Pipeline state ────────────────────────────────────────────────────────
+    ps <- reactiveValues(
+      log_generated = FALSE,
+      cleaned       = FALSE,
+      message       = "Click '1. Generate Log' to begin."
+    )
+
+    output$pipeline_status <- renderUI({
+      steps <- list(
+        list(done = ps$log_generated, label = "Log generated"),
+        list(done = ps$cleaned,       label = "Cleaned")
+      )
+      bg <- if (ps$cleaned) "#d4edda" else if (ps$log_generated) "#fff3cd" else "#f8f9fa"
+      tags$div(
+        style = paste0("display:flex; align-items:center; gap:16px; padding:8px 14px;",
+                       " background:", bg, "; border-radius:4px; font-size:0.9em;"),
+        lapply(steps, function(s) {
+          col    <- if (s$done) "#2a7a2a" else "#aaa"
+          icon_s <- if (s$done) icon("check-circle") else icon("circle", class = "far")
+          tags$span(style = paste0("color:", col, ";"), icon_s, " ", s$label)
+        }),
+        tags$span(style = "margin-left:auto; color:#555; font-style:italic;", ps$message)
       )
     })
 
-    # --- Render table (reactive to data changes) ---
-    output$log_table <- rhandsontable::renderRHandsontable({
+    # ── Reactive store for the cleaning log ───────────────────────────────────
+    log_data <- reactiveVal(NULL)
+
+    # ── Log summary cards ─────────────────────────────────────────────────────
+    output$log_summary <- renderUI({
+      df <- log_data()
+      if (is.null(df)) return(NULL)
+      n_issue_types <- if ("issue"         %in% names(df)) length(unique(df$issue))         else NA
+      n_vars        <- if ("question.name" %in% names(df)) length(unique(df$question.name)) else NA
+      tags$div(
+        style = "display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;",
+        tags$span(style = "padding:6px 14px; background:#e9ecef; border-radius:4px;",
+                  tags$strong(nrow(df)), " flagged rows"),
+        if (!is.na(n_issue_types))
+          tags$span(style = "padding:6px 14px; background:#fff3cd; border-radius:4px;",
+                    tags$strong(n_issue_types), " issue types"),
+        if (!is.na(n_vars))
+          tags$span(style = "padding:6px 14px; background:#d1ecf1; border-radius:4px;",
+                    tags$strong(n_vars), " variables affected")
+      )
+    })
+
+    # ── DT display ────────────────────────────────────────────────────────────
+    output$log_table <- DT::renderDT({
       req(log_data())
-      data <- log_data()
-      key <- digest::digest(data)  # force reactive refresh
-
-      rhandsontable::rhandsontable(
-        data,
-        rowHeaders = NULL,
-        key = key,
-        height = 500   # <-- crucial: enables internal scrolling
-      ) %>%
-        rhandsontable::hot_table(
-          stretchH = "all",
-          columnSorting = TRUE,
-          fixedRowsTop = 1     # keep header visible during scroll
-        ) %>%
-        rhandsontable::hot_cols(
-          manualColumnFreeze = TRUE
-        )
+      DT::datatable(
+        log_data(),
+        options  = list(pageLength = 25, scrollX = TRUE, dom = "ftipr"),
+        rownames = FALSE, selection = "none",
+        filter   = "top"
+      )
     })
 
+    # ── STEP 1: Generate cleaning log ────────────────────────────────────────
+    observeEvent(input$btn_generate_log, {
+      dbg("=== Step 1: Generate Cleaning Log ===")
 
-    # =====================================================
-    # --- Observer: Capture Table Edits --------------------
-    # =====================================================
-    observe({
-      iphra_try({
+      hh_obj <- iphra_get_modules(session)$household_data
+      if (is.null(hh_obj)) {
+        showNotification("No data in session.", type = "error"); return()
+      }
 
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to capture user edits from Cleaning Log table."),
-          origin = iphra_txt("Cleaning Log: Capture Table Edits")
+      if (!isTRUE(hh_obj$standardized)) {
+        showNotification("Data must be validated first — go to the Data Validation tab.",
+                         type = "warning", duration = 6)
+        dbg("SKIP: data not yet standardized — run validation first.")
+        return()
+      }
+
+      ps$message <- "Generating cleaning log (may take a moment)..."
+      dbg("Calling generate_cleaning_log() with notification suppression...")
+
+      err <- tryCatch({
+        with_silent_notify(
+          hh_obj$generate_cleaning_log(stage = "standardized", overwrite = TRUE)
         )
+        NULL
+      }, error = function(e) conditionMessage(e))
 
-        if (is.null(input$log_table)) {
-          iphra_message(
-            iphra_txt("No table edits detected. Exiting observer."),
-            origin = iphra_txt("Cleaning Log: Capture Table Edits")
-          )
-          return(NULL)
+      if (!is.null(err)) {
+        dbg("ERROR:", err)
+        ps$message <- paste("generate_cleaning_log() failed:", err)
+        showNotification(paste("generate_cleaning_log() error:", err), type = "error", duration = 10)
+        return()
+      }
+      dbg("generate_cleaning_log() OK.")
+
+      cl_df <- tryCatch(hh_obj$cleaning_log$log_df, error = function(e) NULL)
+      dbg("cleaning_log class:", paste(class(hh_obj$cleaning_log), collapse = ", "))
+      dbg("log_df is NULL?", is.null(cl_df))
+      if (!is.null(cl_df)) dbg("nrow(log_df):", nrow(cl_df))
+
+      if (is.null(cl_df) || nrow(cl_df) == 0) {
+        ps$log_generated <- TRUE
+        ps$message <- "Cleaning log is empty — no issues detected."
+        showNotification("Cleaning log empty — no issues found.", type = "message", duration = 6)
+        return()
+      }
+
+      if (!"new.value" %in% names(cl_df)) cl_df$new.value <- NA_character_
+      if (!"changed"   %in% names(cl_df)) cl_df$changed   <- ""
+      if (!"feedback"  %in% names(cl_df)) cl_df$feedback  <- ""
+
+      log_data(cl_df)
+      ps$log_generated <- TRUE
+      ps$message <- paste0("Log ready — ", nrow(cl_df), " rows. Export to edit, then click '2. Apply Cleaning'.")
+      dbg("DONE:", nrow(cl_df), "rows.")
+      showNotification(paste("Cleaning log:", nrow(cl_df), "flagged rows."), type = "message", duration = 4)
+    })
+
+    # ── STEP 2: Apply cleaning ────────────────────────────────────────────────
+    observeEvent(input$btn_apply_cleaning, {
+      dbg("=== Step 2: Apply Cleaning ===")
+
+      if (!ps$log_generated) {
+        showNotification("Generate the cleaning log first (Step 1).", type = "warning"); return()
+      }
+
+      hh_obj <- iphra_get_modules(session)$household_data
+      edited <- log_data()
+      if (is.null(hh_obj) || is.null(edited)) {
+        showNotification("Missing data or log.", type = "error"); return()
+      }
+
+      ps$message <- "Syncing edits and applying clean()..."
+      dbg("Syncing log_df back to phr object...")
+      err_sync <- tryCatch({ hh_obj$cleaning_log$log_df <- edited; NULL },
+                           error = function(e) conditionMessage(e))
+      if (!is.null(err_sync)) {
+        dbg("ERROR syncing:", err_sync)
+        showNotification(paste("Sync error:", err_sync), type = "error", duration = 10); return()
+      }
+      dbg("Sync OK. Calling clean()...")
+
+      err_clean <- tryCatch({ hh_obj$clean(); NULL }, error = function(e) conditionMessage(e))
+      if (!is.null(err_clean)) {
+        dbg("ERROR in clean():", err_clean)
+        ps$message <- paste("clean() failed:", err_clean)
+        showNotification(paste("clean() error:", err_clean), type = "error", duration = 10); return()
+      }
+
+      clean_df <- tryCatch(hh_obj$get_data("clean"), error = function(e) NULL)
+      dbg("clean() OK — nrow(clean):", if (!is.null(clean_df)) nrow(clean_df) else "NULL")
+
+      ps$cleaned <- TRUE
+      ps$message <- "Data cleaned. Proceed to Quality Checks."
+      iphra_set_checkbox_status("cleaning", "main_cleaning_complete", TRUE, session)
+      iphra_set_unsaved_changes(TRUE, session)
+      showNotification(tagList(icon("check-circle"), " Data cleaned successfully!"),
+                       type = "message", duration = 4)
+    })
+
+    # ── Import edited log ─────────────────────────────────────────────────────
+    observeEvent(input$import_log, {
+      req(input$import_log)
+      path <- input$import_log$datapath
+      dbg("=== Import edited log ===")
+      imported <- tryCatch(openxlsx::read.xlsx(path), error = function(e) {
+        dbg("ERROR reading xlsx:", conditionMessage(e))
+        showNotification(paste("Could not read file:", conditionMessage(e)), type = "error", duration = 8)
+        NULL
+      })
+      if (is.null(imported)) return()
+
+      required_cols <- c("uuid", "question.name", "issue", "old.value")
+      missing <- setdiff(required_cols, names(imported))
+      if (length(missing) > 0) {
+        msg <- paste("Missing columns:", paste(missing, collapse = ", "))
+        dbg("FAIL:", msg)
+        showNotification(msg, type = "error", duration = 8)
+        return()
+      }
+
+      if (!"new.value" %in% names(imported)) imported$new.value <- NA_character_
+      if (!"changed"   %in% names(imported)) imported$changed   <- ""
+      if (!"feedback"  %in% names(imported)) imported$feedback  <- ""
+
+      log_data(imported)
+      ps$log_generated <- TRUE
+      dbg("Import OK —", nrow(imported), "rows.")
+      showNotification(paste("Log imported:", nrow(imported), "rows. Review and click '2. Apply Cleaning'."),
+                       type = "message", duration = 5)
+    })
+
+    # ── Export ────────────────────────────────────────────────────────────────
+    output$export_log <- downloadHandler(
+      filename = function() paste0("cleaning_log_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        current <- log_data()
+        if (is.null(current)) {
+          showNotification("No log to export.", type = "warning"); return()
         }
-        }, step = "mod_cleaning_log_main_server/observe/Validation")
-        if (iphra_failed(result)) return(result)
+        openxlsx::write.xlsx(current, file)
+      }
+    )
 
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          updated <- rhandsontable::hot_to_r(input$log_table)
-        log_data(updated)
-
-        iphra_message(
-          iphra_txt("Core Logic executed: Cleaning Log table edits captured and reactive data updated."),
-          origin = iphra_txt("Cleaning Log: Capture Table Edits")
-        )
-        }, step = "mod_cleaning_log_main_server/observe/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Cleaning Log table edit observer executed successfully."),
-          origin = iphra_txt("Cleaning Log: Capture Table Edits")
-        )
-        }, step = "mod_cleaning_log_main_server/observe/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Capture Table Edits"),
-      hint = iphra_txt("Ensure log_data() is initialized and input$log_table is valid before capturing edits.")
-      )
-    })
-
-
-    # =====================================================
-    # --- Observer: Add 5 Rows -----------------------------
-    # =====================================================
-    observeEvent(input$add_rows, {
-      iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to add 5 new rows to Cleaning Log table."),
-          origin = iphra_txt("Cleaning Log: Add Rows")
-        )
-
-        current_data <- log_data()
-        iphra_assert(!is.null(current_data), iphra_txt("No existing Cleaning Log data found to append rows."))
-        }, step = "mod_cleaning_log_main_server/observeEvent_add_rows/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          updated_data <- add_rows_to_rhot(current_data, n = 5)
-        log_data(updated_data)
-
-        # --- Future: link appended rows to session state ---
-        # session$userData$cleaning$log_data <- updated_data
-
-        iphra_message(
-          iphra_txt("Core Logic executed: 5 new rows added successfully to Cleaning Log table."),
-          origin = iphra_txt("Cleaning Log: Add Rows")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_add_rows/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Add Rows observer executed successfully."),
-          origin = iphra_txt("Cleaning Log: Add Rows")
-        )
-
-        str(log_data())
-        }, step = "mod_cleaning_log_main_server/observeEvent_add_rows/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Add Rows"),
-      hint = iphra_txt("Ensure log_data() contains valid structure before appending rows.")
-      )
-    })
-
-
-    # =====================================================
-    # --- Observer: Remove Last Row ------------------------
-    # =====================================================
-    observeEvent(input$remove_row, {
-      iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to remove the last row from Cleaning Log table."),
-          origin = iphra_txt("Cleaning Log: Remove Last Row")
-        )
-
-        current_data <- log_data()
-        iphra_assert(!is.null(current_data), iphra_txt("No Cleaning Log data found to remove a row."))
-        iphra_assert(nrow(current_data) > 0, iphra_txt("Cleaning Log is empty — no rows to remove."))
-        }, step = "mod_cleaning_log_main_server/observeEvent_remove_row/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          updated_data <- remove_rows_to_rhot(current_data, n = 1)
-        log_data(updated_data)
-
-        # --- Future: link updated data to session state ---
-        # session$userData$cleaning$log_data <- updated_data
-
-        iphra_message(
-          iphra_txt("Core Logic executed: Last row removed successfully from Cleaning Log table."),
-          origin = iphra_txt("Cleaning Log: Remove Last Row")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_remove_row/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Remove Last Row observer executed successfully."),
-          origin = iphra_txt("Cleaning Log: Remove Last Row")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_remove_row/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Remove Last Row"),
-      hint = iphra_txt("Ensure Cleaning Log has at least one row before attempting to remove.")
-      )
-    })
-
-
-    # (all other observers unchanged)
-    # =====================================================
-    # --- Observer: Generate Initial Cleaning Log ----------
-    # =====================================================
-    observeEvent(input$generate_log, {
-      iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to generate the initial Cleaning Log."),
-          origin = iphra_txt("Cleaning Log: Generate Initial Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_generate_log/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          current_data <- log_data()
-        iphra_assert(!is.null(current_data), iphra_txt("No data available to generate Cleaning Log."))
-
-        new_log <- current_data
-        new_log$Status <- "Open"
-        new_log$DateLogged <- Sys.Date()
-        log_data(new_log)
-
-        iphra_message(
-          iphra_txt("Core Logic executed: Initial Cleaning Log generated successfully."),
-          origin = iphra_txt("Cleaning Log: Generate Initial Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_generate_log/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTION
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Generate Initial Cleaning Log observer executed successfully."),
-          origin = iphra_txt("Cleaning Log: Generate Initial Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_generate_log/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Generate Initial Log"),
-      hint = iphra_txt("Ensure log_data() is properly initialized before generating a new log.")
-      )
-    })
-
-
-    # =====================================================
-    # --- Observer: Validate Cleaning Log -----------------
-    # =====================================================
-    observeEvent(input$validate_log, {
-      iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to validate Cleaning Log entries."),
-          origin = iphra_txt("Cleaning Log: Validate Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_validate_log/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          current_data <- log_data()
-        iphra_assert(!is.null(current_data), iphra_txt("No Cleaning Log data found for validation."))
-        iphra_assert("Status" %in% names(current_data), iphra_txt("Missing 'Status' column in Cleaning Log."))
-
-        missing_comments <- sum(current_data$Comment == "", na.rm = TRUE)
-
-        if (missing_comments > 0) {
-          iphra_message(
-            iphra_txt(paste("Core Logic executed: Found", missing_comments, "entries with missing comments.")),
-            origin = iphra_txt("Cleaning Log: Validate Log")
-          )
-        } else {
-          iphra_message(
-            iphra_txt("Core Logic executed: All Cleaning Log entries passed validation."),
-            origin = iphra_txt("Cleaning Log: Validate Log")
-          )
-        }
-        }, step = "mod_cleaning_log_main_server/observeEvent_validate_log/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTION
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Validate Cleaning Log observer executed successfully."),
-          origin = iphra_txt("Cleaning Log: Validate Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_validate_log/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Validate Log"),
-      hint = iphra_txt("Ensure Cleaning Log includes required fields before validation.")
-      )
-    })
-
-
-    # =====================================================
-    # --- Observer: Export Cleaning Log -------------------
-    # =====================================================
-    observeEvent(input$export_log, {
-      iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing Cleaning Log for export."),
-          origin = iphra_txt("Cleaning Log: Export Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_export_log/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          current_data <- log_data()
-        iphra_assert(!is.null(current_data), iphra_txt("No Cleaning Log data available for export."))
-
-        tmpfile <- tempfile(fileext = ".xlsx")
-        openxlsx::write.xlsx(current_data, tmpfile)
-
-        iphra_message(
-          iphra_txt("Core Logic executed: Cleaning Log exported successfully."),
-          origin = iphra_txt("Cleaning Log: Export Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_export_log/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTION
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt(paste("Export Cleaning Log observer executed successfully. File saved to:", tmpfile)),
-          origin = iphra_txt("Cleaning Log: Export Log")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_export_log/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Export Log"),
-      hint = iphra_txt("Ensure write permissions exist for temporary export directory.")
-      )
-    })
-
-
-    # =====================================================
-    # --- Observer: Cleaning Log Complete Checkbox ----------
-    # =====================================================
+    # ── Checkbox ──────────────────────────────────────────────────────────────
     observeEvent(input$log_complete, {
       iphra_try({
-
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt("Preparing to process Cleaning Log completion status change."),
-          origin = iphra_txt("Cleaning Log: Completion Checkbox")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_log_complete/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          current_status <- input$log_complete
-        iphra_assert(!is.null(current_status), iphra_txt("Checkbox input value is NULL — cannot update status."))
-
-        if (isTRUE(current_status)) {
-          iphra_message(
-            iphra_txt("Core Logic executed: Cleaning Log marked as COMPLETE by user."),
-            origin = iphra_txt("Cleaning Log: Completion Checkbox")
-          )
-        } else {
-          iphra_message(
-            iphra_txt("Core Logic executed: Cleaning Log marked as INCOMPLETE by user."),
-            origin = iphra_txt("Cleaning Log: Completion Checkbox")
-          )
-        }
-        }, step = "mod_cleaning_log_main_server/observeEvent_log_complete/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTION
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          iphra_message(
-          iphra_txt(paste("Cleaning Log completion checkbox observer executed successfully. Current status:", current_status)),
-          origin = iphra_txt("Cleaning Log: Completion Checkbox")
-        )
-        }, step = "mod_cleaning_log_main_server/observeEvent_log_complete/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Cleaning Log: Completion Checkbox"),
-      hint = iphra_txt("Ensure checkbox input is properly initialized and reactive before updating completion status.")
-      )
+        iphra_set_checkbox_status("cleaning", "main_cleaning_complete",
+                                  isTRUE(input$log_complete), session)
+      }, on_error = "warn", origin = "Cleaning: Checkbox")
     })
 
   })
 }
-
-## To be copied in the UI
-# mod_cleaning_log_main_ui("cleaning_log_main_1")
-
-## To be copied in the server
-# mod_cleaning_log_main_server("cleaning_log_main_1")

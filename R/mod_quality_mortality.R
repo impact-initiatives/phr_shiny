@@ -1,631 +1,617 @@
 #' quality_mortality UI Function
-#'
-#' @description A shiny Module.
-#'
-#' @param id,input,output,session Internal parameters for {shiny}.
-#'
 #' @noRd
-#'
-#' @importFrom shiny NS tagList
 mod_quality_mortality_ui <- function(id) {
   ns <- NS(id)
   tagList(
 
     br(),
 
-    # --- Row 1: Main Action Buttons + Checkbox ---
     fluidRow(
-      column(
-        width = 12,
-        div(
-          style = "display: flex; align-items: center; gap: 12px;",
-
-          # Generate Mortality Quality Report
-          actionButton(
-            ns("generate_mortality_quality"),
-            "Generate Mortality Quality Report",
-            class = "btn-primary"
-          ),
-
-          # Export Mortality Quality Report
-          actionButton(
-            ns("export_mortality_quality"),
-            "Export Mortality Quality Report",
-            class = "btn-warning"
-          ),
-
-          # ✅ Inline checkbox aligned with buttons
-          tags$div(
-            style = "display: flex; align-items: center; margin-top: 3px;",
-            tags$input(
-              id = ns("quality_validated_mortality"),
-              type = "checkbox",
-              style = "margin-right: 6px;"
-            ),
-            tags$label(
-              `for` = ns("quality_validated_mortality"),
-              "Quality Validated",
-              style = "margin-bottom: 0; font-weight: normal;"
-            )
-          )
+      column(width = 12,
+        div(style = "display: flex; align-items: center; gap: 12px;",
+          actionButton(ns("generate_mort_quality"), "Generate Mortality Quality Report", class = "btn-primary"),
+          downloadButton(ns("export_mort_quality"), "Export Mortality Quality Report", class = "btn-warning"),
+          div(style = "display: flex; align-items: center; margin-top: 3px;",
+            tags$input(id = ns("quality_validated_mort"), type = "checkbox", style = "margin-right: 6px;"),
+            tags$label(`for` = ns("quality_validated_mort"), "Quality Validated",
+                       style = "margin-bottom: 0; font-weight: normal;"))
         )
       )
     ),
 
     br(),
+    fluidRow(column(12, uiOutput(ns("quality_status")))),
+    br(),
 
-    # --- Row 2: Two Columns (Table + Visualization) ---
-    fluidRow(
+    tabsetPanel(
+      id = ns("mort_tabs"),
 
-      # Column 1: Table Viewer
-      column(
-        width = 6,
-        h4("Mortality Quality Table Viewer"),
-        fluidRow(
-          column(
-            width = 6,
-            selectInput(
-              ns("table_m_selector"),
-              label = "Choose Disaggregation:",
-              choices = c("Mortality Table 1", "Mortality Table 2", "Mortality Table 3"),
-              selected = "Mortality Table 1"
-            )
-          ),
-          column(
-            width = 6,
-            selectInput(
-              ns("select_strata_m"),
-              label = "Select Strata:",
-              choices = NULL
-            )
-          )
-        ),
-        br(),
-        reactable::reactableOutput(ns("table_m_view"))
+      tabPanel("1 · Analysis Results", br(),
+        tabsetPanel(
+          tabPanel("Base (unweighted)",        br(), rhandsontable::rHandsontableOutput(ns("analysis_base_table"))),
+          tabPanel("Survey Design (weighted)", br(), rhandsontable::rHandsontableOutput(ns("analysis_survey_table")))
+        )
       ),
 
-      # Column 2: Visualization
-      column(
-        width = 6,
-        h4("Mortality Quality Visualization"),
+      tabPanel("2 · Plausibility Results", br(),
         fluidRow(
-          column(
-            width = 6,
-            selectInput(
-              ns("disaggregation_level_m"),
-              label = "Select Disaggregation Level:",
-              choices = c("National", "Regional", "District")
-            )
-          ),
-          column(
-            width = 6,
-            selectInput(
-              ns("viz_type_m"),
-              label = "Visualization Type:",
-              choices = c("Bar Plot", "Line Plot", "Heatmap")
-            )
-          )
+          column(width = 6, h4("All checks — summary"),
+                 rhandsontable::rHandsontableOutput(ns("plausibility_summary_table"))),
+          column(width = 6, h4("Penalty Score Overview"),
+                 plotOutput(ns("quality_plot_mort"), height = "380px"))
         ),
-        plotOutput(ns("quality_plot_m"), height = "400px")
+        br(),
+        downloadButton(ns("download_plaus_results"), "Download Plausibility Results (.xlsx)", class = "btn-sm btn-info"),
+        br(), tags$hr(),
+        h4("Inspect individual check"),
+        fluidRow(column(width = 4,
+          selectInput(ns("plaus_check_selector"), "Select check:", choices = c("No results yet")))),
+        verbatimTextOutput(ns("plaus_check_detail"))
+      ),
+
+      tabPanel("3 · Quality Issues Log", br(),
+        rhandsontable::rHandsontableOutput(ns("quality_issues_table"))
+      ),
+
+      tabPanel("4 · Plausibility Tables", br(),
+        fluidRow(
+          column(width = 5,
+            selectInput(ns("table_mort_selector"), "Choose Table:",
+                        choices = c("No tables yet — generate report first"))),
+          column(width = 4,
+            selectInput(ns("select_strata_mort"), "Filter by Strata:", choices = NULL)),
+          column(width = 3, br(),
+            downloadButton(ns("download_all_plaus_tables"), "Download All Tables (.xlsx)",
+                           class = "btn-sm btn-info"))
+        ),
+        uiOutput(ns("table_mort_view"))
+      ),
+
+      tabPanel("5 · Visualizations", br(),
+        fluidRow(
+          column(width = 3, selectInput(ns("viz_group"), "Output Group:", choices = c("overall"))),
+          column(width = 3, uiOutput(ns("viz_subgroup_ui"))),
+          column(width = 6, selectInput(ns("viz_name"), "Select Plot:", choices = NULL))
+        ),
+        fluidRow(column(width = 12, div(style = "display:flex; gap:8px; margin-bottom:10px;",
+          downloadButton(ns("download_viz_plot"), "Download Plot (.png)",  class = "btn-sm btn-info"),
+          downloadButton(ns("download_viz_data"), "Download Data (.xlsx)", class = "btn-sm btn-info")))),
+        plotOutput(ns("viz_plot"), height = "520px", width = "100%")
+      ),
+
+      tabPanel("Debug", br(),
+        div(style = "display:flex; gap:10px; margin-bottom:10px;",
+          downloadButton(ns("download_mort_tables"),    "Download plausibility tables (.xlsx)", class = "btn-info btn-sm"),
+          downloadButton(ns("download_mort_base_data"), "Download mort_an base data (.xlsx)",   class = "btn-info btn-sm")),
+        verbatimTextOutput(ns("mort_obj_structure"))
       )
-    )
+    ),
+
+    br()
   )
 }
 
+
 #' quality_mortality Server Functions
-#'
 #' @noRd
-mod_quality_mortality_server <- function(id){
-  moduleServer(id, function(input, output, session){
+mod_quality_mortality_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # =====================================================
-    # --- Expanded Dummy Data (50 rows × 10 columns) ---
-    # =====================================================
-    full_data_m <- reactive({
-      data.frame(
-        ID = 1:50,
-        Strata = sample(c("Urban", "Rural", "Peri-Urban"), 50, replace = TRUE),
-        Var1 = rnorm(50),
-        Var2 = runif(50),
-        Var3 = sample(LETTERS[1:5], 50, replace = TRUE),
-        Var4 = sample(1:100, 50),
-        Var5 = rbinom(50, 1, 0.5),
-        Var6 = sample(c("Yes", "No"), 50, replace = TRUE),
-        Var7 = rnorm(50),
-        Var8 = sample(month.name, 50, replace = TRUE),
-        Var9 = sample(c("Low", "Medium", "High"), 50, replace = TRUE),
-        stringsAsFactors = FALSE
+    with_silent_notify <- function(expr) {
+      shiny_ns <- asNamespace("shiny")
+      old_fn   <- get("showNotification", envir = shiny_ns)
+      unlockBinding("showNotification", shiny_ns)
+      assign("showNotification", function(ui = "", type = "default", ...) {
+        if (identical(type, "error")) old_fn(ui, type = type, ...)
+        invisible(NULL)
+      }, envir = shiny_ns)
+      on.exit({
+        assign("showNotification", old_fn, envir = shiny_ns)
+        lockBinding("showNotification", shiny_ns)
+      }, add = TRUE)
+      force(expr)
+    }
+
+    mort_analytics_obj <- reactiveVal(NULL)
+
+    quality_state <- reactiveValues(
+      generated = FALSE,
+      score     = NA_real_,
+      message   = "Run 'Generate Mortality Quality Report' to start."
+    )
+
+    output$quality_status <- renderUI({
+      color <- if (isTRUE(quality_state$generated)) "#d4edda" else "#fff3cd"
+      tags$div(
+        style = paste0("padding:8px 14px; background:", color, "; border-radius:4px; font-size:0.9em;"),
+        if (isTRUE(quality_state$generated)) tags$span("✅ Quality checks complete  ")
+        else                                 tags$span("❌ Quality checks not yet run  "),
+        if (!is.na(quality_state$score))
+          tags$strong(paste0(" | Overall score: ", round(quality_state$score * 100, 1), "%")),
+        tags$span(style = "margin-left:16px; color:#555;", quality_state$message)
       )
     })
 
-    # =====================================================
-    # --- Observer: Update Strata Select Inputs ---
-    # =====================================================
-    observe({
-      iphra_try({
-
-        # --- Validation ---
-        iphra_message(
-          iphra_txt("Updating mortality strata selector options."),
-          origin = iphra_txt("Quality Mortality: Strata Selector Update")
-        )
-
-        strata_m <- unique(full_data_m()$Strata)
-        if (length(strata_m) == 0) return(NULL)
-
-        # --- Core Logic ---
-        updateSelectInput(session, "select_strata_m",
-                          choices = c("All", strata_m),
-                          selected = "All")
-
-        # --- Result Handling ---
-        iphra_message(
-          iphra_txt("Mortality strata selector updated successfully."),
-          origin = iphra_txt("Quality Mortality: Strata Selector Update")
-        )
-
-      },
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Strata Selector Update"),
-      hint = iphra_txt("Ensure full_data_m() contains a valid 'Strata' column.")
-      )
-    })
-
-    # =====================================================
-    # --- Observer: Quality Validated Checkbox ---
-    # =====================================================
-    observeEvent(input$quality_validated_mortality, {
-      iphra_try({
-
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Validation checks passed (dummy mode)."),
-          origin = iphra_txt("Quality Mortality: Validation Checkbox")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_quality_validated_mortality/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        if (isTRUE(input$quality_validated_mortality)) {
-          # --- Future: link validated state to session or dataset ---
-          # session$userData$quality_mortality_validated <- TRUE
-
-          iphra_message(
-            iphra_txt("Mortality quality report marked as VALIDATED ✅"),
-            origin = iphra_txt("Quality Mortality: Validation Checkbox")
-          )
+    .build_table_choices <- function(tables_list) {
+      if (is.null(tables_list) || length(tables_list) == 0) return(character(0))
+      choices <- character(0)
+      for (key in names(tables_list)) {
+        val <- tables_list[[key]]
+        if (is.list(val) && !is.data.frame(val) &&
+            !inherits(val, "flextable") && !inherits(val, "gt_tbl")) {
+          for (sub_key in names(val))
+            choices[paste0("[", key, "] ", sub_key)] <- paste0(key, "__", sub_key)
         } else {
-          # --- Future: handle unvalidated state ---
-          # session$userData$quality_mortality_validated <- FALSE
+          choices[paste0("[Other] ", key)] <- key
+        }
+      }
+      choices
+    }
 
-          iphra_message(
-            iphra_txt("Mortality quality report marked as NOT VALIDATED ❌"),
-            origin = iphra_txt("Quality Mortality: Validation Checkbox")
-          )
+    .get_table_obj <- function(an_obj, sel) {
+      if (grepl("__", sel, fixed = TRUE)) {
+        parts <- strsplit(sel, "__", fixed = TRUE)[[1]]
+        an_obj$tables[[parts[1]]][[parts[2]]]
+      } else {
+        an_obj$tables[[sel]]
+      }
+    }
+
+    .tbl_to_df <- function(x) {
+      if (is.data.frame(x))         return(x)
+      if (inherits(x, "flextable")) return(tryCatch(as.data.frame(x$body$dataset), error = function(e) NULL))
+      if (inherits(x, "gt_tbl"))    return(tryCatch(as.data.frame(x$`_data`),      error = function(e) NULL))
+      NULL
+    }
+
+    .collect_all_tables <- function(tbl_list, prefix = "") {
+      sheets <- list()
+      for (key in names(tbl_list)) {
+        val   <- tbl_list[[key]]
+        label <- substr(paste0(prefix, key), 1, 31)
+        if (is.list(val) && !is.data.frame(val) &&
+            !inherits(val, "flextable") && !inherits(val, "gt_tbl")) {
+          sub <- .collect_all_tables(val, paste0(prefix, key, "."))
+          sheets <- c(sheets, sub)
+        } else {
+          df <- .tbl_to_df(val)
+          if (!is.null(df) && nrow(df) > 0) {
+            if (label %in% names(sheets)) label <- substr(paste0(label, "_", length(sheets) + 1), 1, 31)
+            sheets[[label]] <- df
+          }
+        }
+      }
+      sheets
+    }
+
+    # ── Generate ──────────────────────────────────────────────────────────────
+    observeEvent(input$generate_mort_quality, {
+      iphra_try({
+
+        result <- iphra_try_step({
+          hh_obj <- iphra_get_modules(session)$household_data
+          iphra_assert(!is.null(hh_obj), "No household data in session. Import data first.")
+          stage <- if (isTRUE(hh_obj$cleaned)) "clean" else {
+            iphra_assert(isTRUE(hh_obj$standardized),
+              "Data must be standardized (or cleaned) before running quality checks.")
+            "standardized"
+          }
+          list(hh_obj = hh_obj, stage = stage)
+        }, step = "Pre-conditions")
+        if (iphra_failed(result)) {
+          err_raw    <- result$error %||% ""
+          err_detail <- trimws(gsub("^\\[IPHRA::TryError\\]\\s*[^:]*:\\s*", "", err_raw))
+          quality_state$message <- if (nzchar(err_detail))
+            paste0("Generation failed: ", err_detail)
+          else
+            "Generation failed — see error notification above for details."
+          return(invisible(NULL))
+        }
+        hh_obj <- result$hh_obj
+        stage  <- result$stage
+
+        result <- iphra_try_step({
+          quality_state$message <- paste0("Generating Mortality analytics from '", stage, "' data...")
+          mort_an <- with_silent_notify(hh_obj$generate_data_analytics(stage = stage, type = "mortality"))
+          iphra_assert(!is.null(mort_an), "generate_data_analytics() returned NULL.")
+
+          quality_state$message <- "Step 1/3: run_analysis()..."
+          with_silent_notify(mort_an$run_analysis())
+
+          quality_state$message <- "Step 2/3: run_quality_checks()..."
+          with_silent_notify(mort_an$run_quality_checks())
+
+          quality_state$message <- "Step 3/3: run_outputs()..."
+          with_silent_notify(mort_an$run_outputs())
+
+          quality_state$score     <- tryCatch(mort_an$overall_score / 100, error = function(e) NA_real_)
+          quality_state$generated <- TRUE
+          quality_state$message   <- paste0("All steps complete on '", stage, "' data. ",
+                                            length(mort_an$plausibility_results), " checks run.")
+          mort_an
+        }, step = "Run quality checks")
+        if (iphra_failed(result)) {
+          err <- result$error %||% "Unknown error."
+          quality_state$message <- err
+          showNotification(err, type = "error", duration = NULL)
+          return(invisible(NULL))
+        }
+        mort_an <- result
+
+        result <- iphra_try_step({
+          iphra_set_module("mortality_analytics", mort_an, session)
+          mort_analytics_obj(mort_an)
+
+          check_names <- names(mort_an$plausibility_results)
+          if (length(check_names) > 0)
+            updateSelectInput(session, "plaus_check_selector",
+              choices = check_names, selected = check_names[[1]])
+
+          all_choices <- .build_table_choices(mort_an$tables)
+          if (length(all_choices) > 0)
+            updateSelectInput(session, "table_mort_selector",
+              choices = all_choices, selected = all_choices[[1]])
+          else
+            updateSelectInput(session, "table_mort_selector",
+              choices = c("No tables generated"), selected = "No tables generated")
+
+          viz_groups <- names(mort_an$visualizations)
+          if (length(viz_groups) > 0)
+            updateSelectInput(session, "viz_group", choices = viz_groups, selected = viz_groups[[1]])
+
+          iphra_set_checkbox_status("quality", "mortality_quality_complete", TRUE, session)
+          iphra_set_unsaved_changes(TRUE, session)
+
+          score_str <- if (!is.null(mort_an$overall_score) && !is.na(mort_an$overall_score))
+            paste0(round(mort_an$overall_score, 1), "%") else "N/A"
+          showNotification(paste0("Mortality quality checks complete. Score: ", score_str),
+                           type = "message", duration = 5)
+        }, step = "Store results")
+        if (iphra_failed(result)) {
+          err <- result$error %||% "Unknown error."
+          quality_state$message <- err
+          showNotification(err, type = "error", duration = NULL)
+          return(invisible(NULL))
         }
 
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_quality_validated_mortality/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Mortality quality validation toggle processed successfully."),
-          origin = iphra_txt("Quality Mortality: Validation Checkbox")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_quality_validated_mortality/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Validation Checkbox"),
-      hint = iphra_txt("Check event binding or session state if this toggle fails.")
-      )
+      }, on_error = "warn", origin = "Quality Mortality: Generate Report",
+         hint = "Ensure data has been imported and cleaned before generating quality report.")
     })
 
-    # =====================================================
-    # --- Filtered Table Outputs ---
-    # =====================================================
-    filtered_data_m <- reactive({
-      if (is.null(input$select_strata_m) || input$select_strata_m == "All") {
-        full_data_m()
-      } else {
-        subset(full_data_m(), Strata == input$select_strata_m)
+    # ── Tab 1 ─────────────────────────────────────────────────────────────────
+    render_analysis_tab <- function(field_name) {
+      rhandsontable::renderRHandsontable({
+        req(mort_analytics_obj())
+        res <- mort_analytics_obj()$analysis_results
+        validate(need(!is.null(res), "No analysis results yet."))
+        df <- res[[field_name]]
+        validate(need(is.data.frame(df) && nrow(df) > 0,
+          paste0("analysis_results$", field_name, " is empty.")))
+        rhandsontable::rhandsontable(df, readOnly = TRUE, height = 450, width = "100%") |>
+          rhandsontable::hot_table(stretchH = "all")
+      })
+    }
+    output$analysis_base_table   <- render_analysis_tab("base")
+    output$analysis_survey_table <- render_analysis_tab("survey_design")
+
+    # ── Tab 2 ─────────────────────────────────────────────────────────────────
+    .plaus_summary_df <- function(results) {
+      do.call(rbind, lapply(names(results), function(nm) {
+        r         <- results[[nm]]
+        score_pct <- if (!is.null(r$penalty) && !is.null(r$max_penalty) && r$max_penalty > 0)
+          round((1 - r$penalty / r$max_penalty) * 100, 1) else NA_real_
+        data.frame(
+          Check = if (!is.null(r$check_name)) r$check_name else nm, Key = nm,
+          Penalty = r$penalty %||% NA_real_, Max_Penalty = r$max_penalty %||% NA_real_,
+          Score_pct = score_pct, Test_statistic = round(r$test_statistic %||% NA_real_, 4),
+          Status = if (!is.na(score_pct)) ifelse(score_pct >= 80, "OK", "Issue") else "?",
+          stringsAsFactors = FALSE
+        )
+      }))
+    }
+
+    output$plausibility_summary_table <- rhandsontable::renderRHandsontable({
+      req(mort_analytics_obj())
+      results <- mort_analytics_obj()$plausibility_results
+      validate(need(length(results) > 0, "No plausibility results yet."))
+      df <- .plaus_summary_df(results)
+      score_rnd  <- htmlwidgets::JS("function(instance,td,row,col,prop,value,cellProperties){Handsontable.renderers.NumericRenderer.apply(this,arguments);if(value!==null&&value>=80){td.style.color='#2e7d32';td.style.fontWeight='bold';}else{td.style.color='#c62828';td.style.fontWeight='bold';}}")
+      status_rnd <- htmlwidgets::JS("function(instance,td,row,col,prop,value,cellProperties){Handsontable.renderers.TextRenderer.apply(this,arguments);if(value==='OK'){td.style.color='#2e7d32';td.style.fontWeight='bold';}else{td.style.color='#c62828';td.style.fontWeight='bold';}}")
+      rhandsontable::rhandsontable(df, readOnly = TRUE, height = 350, width = "100%") |>
+        rhandsontable::hot_table(stretchH = "all") |>
+        rhandsontable::hot_col("Score_pct", renderer = score_rnd) |>
+        rhandsontable::hot_col("Status",    renderer = status_rnd)
+    })
+
+    output$quality_plot_mort <- renderPlot({
+      req(mort_analytics_obj())
+      results <- mort_analytics_obj()$plausibility_results
+      req(length(results) > 0)
+      df <- .plaus_summary_df(results)[, c("Check", "Score_pct")]
+      df$passed <- !is.na(df$Score_pct) & df$Score_pct >= 80
+      df <- df[!is.na(df$Score_pct), , drop = FALSE]
+      req(nrow(df) > 0)
+      df$Check <- factor(df$Check, levels = df$Check[order(df$Score_pct)])
+      ggplot2::ggplot(df, ggplot2::aes(x = Check, y = Score_pct, fill = passed)) +
+        ggplot2::geom_col(width = 0.65) +
+        ggplot2::geom_hline(yintercept = 80, linetype = "dashed", colour = "grey40") +
+        ggplot2::scale_fill_manual(
+          values = c("TRUE" = "#4CAF50", "FALSE" = "#F44336"),
+          labels = c("TRUE" = "≥ 80% (OK)", "FALSE" = "< 80% (Issue)"), name = NULL) +
+        ggplot2::scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
+        ggplot2::coord_flip() +
+        ggplot2::labs(title = "Mortality Quality Check Scores", x = NULL, y = "Score (%)") +
+        ggplot2::theme_minimal(base_size = 12)
+    })
+
+    output$plaus_check_detail <- renderPrint({
+      req(mort_analytics_obj(), input$plaus_check_selector)
+      results <- mort_analytics_obj()$plausibility_results
+      key     <- input$plaus_check_selector
+      validate(need(key %in% names(results), paste0("Check '", key, "' not found.")))
+      r <- results[[key]]
+      cat(sprintf("=== plausibility_results[['%s']] ===\n\nFields: %s\n\n", key, paste(names(r), collapse = ", ")))
+      for (nm in names(r)) {
+        val <- r[[nm]]; cat(sprintf("$%s: ", nm))
+        if (is.data.frame(val)) cat(sprintf("[data.frame %d x %d]\n", nrow(val), ncol(val)))
+        else if (is.list(val) && length(val) > 0) { cat(sprintf("[list(%d)]\n", length(val))); str(val, max.level = 2) }
+        else cat(paste(format(val), collapse = " "), "\n")
       }
     })
 
-    output$table_m_view <- reactable::renderReactable({
-      reactable::reactable(
-        filtered_data_m(),
-        bordered = TRUE,
-        striped = TRUE,
-        highlight = TRUE,
-        resizable = TRUE,
-        pagination = FALSE,
-        style = list(height = "450px", overflowY = "auto", width = "100%", fontSize = "11px")
-      )
+    # ── Tab 3 ─────────────────────────────────────────────────────────────────
+    output$quality_issues_table <- rhandsontable::renderRHandsontable({
+      req(mort_analytics_obj())
+      log <- mort_analytics_obj()$quality_issues_log
+      validate(need(!is.null(log) && (is.data.frame(log) || inherits(log, "tbl")),
+        "quality_issues_log is empty or not yet populated."))
+      df <- as.data.frame(log)
+      validate(need(nrow(df) > 0, "quality_issues_log has 0 rows."))
+      rhandsontable::rhandsontable(df, readOnly = TRUE, height = 500, width = "100%") |>
+        rhandsontable::hot_table(stretchH = "all")
     })
 
-    # =====================================================
-    # --- Visualization Logic (same as other modules) ---
-    # =====================================================
-    output$quality_plot_m <- renderPlot({
-      disagg <- input$disaggregation_level_m
-      viz_type <- input$viz_type_m
+    # ── Tab 4 ─────────────────────────────────────────────────────────────────
+    selected_table_raw <- reactive({
+      req(mort_analytics_obj(), input$table_mort_selector)
+      .get_table_obj(mort_analytics_obj(), input$table_mort_selector)
+    })
 
-      df <- data.frame(Category = c("A", "B", "C"), Value = c(10, 20, 15))
+    selected_table_data <- reactive({
+      obj <- tryCatch(selected_table_raw(), error = function(e) NULL)
+      if (is.null(obj)) return(NULL)
+      .tbl_to_df(obj)
+    })
 
-      if (viz_type == "Bar Plot") {
-        ggplot(df, aes(x = Category, y = Value, fill = Category)) +
-          geom_bar(stat = "identity") +
-          labs(title = paste("Bar Plot -", disagg))
-      } else if (viz_type == "Line Plot") {
-        ggplot(df, aes(x = Category, y = Value, group = 1)) +
-          geom_line() +
-          geom_point() +
-          labs(title = paste("Line Plot -", disagg))
-      } else if (viz_type == "Heatmap") {
-        df_heat <- expand.grid(X = 1:3, Y = 1:3)
-        df_heat$Z <- sample(1:100, 9)
-        ggplot(df_heat, aes(x = X, y = Y, fill = Z)) +
-          geom_tile() +
-          labs(title = paste("Heatmap -", disagg))
+    observe({
+      tbl <- selected_table_data()
+      if (!is.null(tbl) && is.data.frame(tbl)) {
+        strata_col <- intersect(c("stratum", "strata", "Strata", "group"), names(tbl))
+        if (length(strata_col) > 0) {
+          vals <- unique(tbl[[strata_col[1]]]); vals <- vals[!is.na(vals)]
+          updateSelectInput(session, "select_strata_mort", choices = c("All", vals), selected = "All")
+          return()
+        }
       }
+      updateSelectInput(session, "select_strata_mort", choices = c("All"), selected = "All")
     })
 
-    # =====================================================
-    # --- Observer: Export Mortality Quality Report (placeholder) ---
-    # =====================================================
-    observeEvent(input$export_mortality_quality, {
+    output$table_mort_view <- renderUI({
+      obj <- tryCatch(selected_table_raw(), error = function(e) NULL)
+      req(!is.null(obj))
+      if (inherits(obj, "flextable"))
+        return(div(style = "overflow-x:auto;width:100%;", flextable::htmltools_value(obj)))
+      if (inherits(obj, "gt_tbl"))
+        return(div(style = "overflow-x:auto;width:100%;", gt::as_raw_html(obj)))
+      if (is.data.frame(obj)) {
+        tbl <- obj
+        if (!is.null(input$select_strata_mort) && input$select_strata_mort != "All") {
+          strata_col <- intersect(c("stratum", "strata", "Strata", "group"), names(tbl))
+          if (length(strata_col) > 0)
+            tbl <- tbl[tbl[[strata_col[1]]] == input$select_strata_mort, , drop = FALSE]
+        }
+        req(nrow(tbl) > 0)
+        hw <- rhandsontable::rhandsontable(tbl, readOnly = TRUE, height = 450, width = "100%") |>
+          rhandsontable::hot_table(stretchH = "all")
+        return(htmlwidgets::as.tags(hw))
+      }
+      validate(need(FALSE, paste0("Cannot display: ", paste(class(obj), collapse = ", "))))
+    })
+
+    # ── Tab 5 ─────────────────────────────────────────────────────────────────
+    viz_group_items <- reactive({
+      req(mort_analytics_obj(), input$viz_group)
+      viz <- mort_analytics_obj()$visualizations
+      validate(need(!is.null(viz) && length(viz) > 0, "No visualizations yet."))
+      grp <- viz[[input$viz_group]]
+      validate(need(!is.null(grp) && length(grp) > 0, paste0("No items in group '", input$viz_group, "'.")))
+      grp
+    })
+
+    viz_has_subgroups <- reactive({
+      items <- tryCatch(viz_group_items(), error = function(e) NULL)
+      if (is.null(items) || length(items) == 0) return(FALSE)
+      is.list(items[[1]]) && !inherits(items[[1]], "ggplot")
+    })
+
+    output$viz_subgroup_ui <- renderUI({
+      if (!viz_has_subgroups()) return(NULL)
+      items <- tryCatch(viz_group_items(), error = function(e) NULL)
+      if (is.null(items)) return(NULL)
+      selectInput(ns("viz_subgroup"), label = paste0(tools::toTitleCase(input$viz_group), ":"),
+                  choices = names(items))
+    })
+
+    observe({
+      items <- tryCatch(viz_group_items(), error = function(e) NULL)
+      if (is.null(items)) return()
+      choices <- if (viz_has_subgroups()) {
+        sub_id <- input$viz_subgroup
+        if (is.null(sub_id) || !sub_id %in% names(items)) return()
+        names(items[[sub_id]])
+      } else names(items)
+      updateSelectInput(session, "viz_name",
+        choices  = if (length(choices) > 0) choices else "No plots available",
+        selected = if (length(choices) > 0) choices[[1]] else "No plots available")
+    })
+
+    current_viz_plot <- reactive({
+      items <- viz_group_items()
+      req(input$viz_name, input$viz_name != "No plots available")
+      if (viz_has_subgroups()) { req(input$viz_subgroup); items[[input$viz_subgroup]][[input$viz_name]] }
+      else items[[input$viz_name]]
+    })
+
+    output$viz_plot <- renderPlot({
+      plot_obj <- current_viz_plot()
+      validate(need(inherits(plot_obj, "ggplot"), paste0("'", input$viz_name, "' is not a ggplot.")))
+      print(plot_obj)
+    }, res = 150)
+
+    output$download_viz_plot <- downloadHandler(
+      filename = function() paste0(input$viz_name, "_", format(Sys.Date(), "%Y%m%d"), ".png"),
+      content  = function(file) {
+        plot_obj <- tryCatch(current_viz_plot(), error = function(e) NULL)
+        if (!inherits(plot_obj, "ggplot")) { showNotification("No plot to download.", type = "warning"); return() }
+        ggplot2::ggsave(file, plot = plot_obj, device = "png", width = 12, height = 7, dpi = 300, units = "in")
+      })
+
+    output$download_viz_data <- downloadHandler(
+      filename = function() paste0(input$viz_name, "_data_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        plot_obj <- tryCatch(current_viz_plot(), error = function(e) NULL)
+        if (!inherits(plot_obj, "ggplot")) { showNotification("No plot data.", type = "warning"); return() }
+        df <- tryCatch(as.data.frame(plot_obj$data), error = function(e) NULL)
+        if (is.null(df) || nrow(df) == 0) { showNotification("Plot has no data frame.", type = "warning"); return() }
+        openxlsx::write.xlsx(df, file)
+      })
+
+    # ── Downloads ─────────────────────────────────────────────────────────────
+    output$download_plaus_results <- downloadHandler(
+      filename = function() paste0("mortality_plausibility_results_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        results <- mort_analytics_obj()$plausibility_results
+        if (is.null(results) || length(results) == 0) {
+          showNotification("No plausibility results yet.", type = "warning"); return()
+        }
+        df <- do.call(rbind, lapply(names(results), function(nm) {
+          r         <- results[[nm]]
+          score_pct <- if (!is.null(r$penalty) && !is.null(r$max_penalty) && r$max_penalty > 0)
+            round((1 - r$penalty / r$max_penalty) * 100, 1) else NA_real_
+          data.frame(
+            Check = if (!is.null(r$check_name)) r$check_name else nm, Key = nm,
+            Penalty = r$penalty %||% NA_real_, Max_Penalty = r$max_penalty %||% NA_real_,
+            Score_pct = score_pct, Test_statistic = round(r$test_statistic %||% NA_real_, 4),
+            P_value = round(r$p_value %||% NA_real_, 4),
+            Status = if (!is.na(score_pct)) ifelse(score_pct >= 80, "OK", "Issue") else "?",
+            Message = r$message %||% "", stringsAsFactors = FALSE
+          )
+        }))
+        openxlsx::write.xlsx(list("Plausibility Results" = df), file)
+      })
+
+    output$download_all_plaus_tables <- downloadHandler(
+      filename = function() paste0("mortality_tables_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        all_tables <- mort_analytics_obj()$tables
+        if (is.null(all_tables) || length(all_tables) == 0) {
+          showNotification("No tables found.", type = "warning"); return()
+        }
+        sheets <- .collect_all_tables(all_tables)
+        if (length(sheets) == 0) { showNotification("No exportable tables found.", type = "warning"); return() }
+        openxlsx::write.xlsx(sheets, file)
+      })
+
+    output$export_mort_quality <- downloadHandler(
+      filename = function() paste0("mortality_quality_report_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        mort_an <- mort_analytics_obj()
+        if (is.null(mort_an)) {
+          showNotification("No Mortality results. Run the report first.", type = "error")
+          return(invisible(NULL))
+        }
+        sheets <- list()
+        results <- mort_an$plausibility_results
+        if (!is.null(results) && length(results) > 0) {
+          sheets[["Plausibility Results"]] <- do.call(rbind, lapply(names(results), function(nm) {
+            r         <- results[[nm]]
+            score_pct <- if (!is.null(r$penalty) && !is.null(r$max_penalty) && r$max_penalty > 0)
+              round((1 - r$penalty / r$max_penalty) * 100, 1) else NA_real_
+            data.frame(
+              Check = if (!is.null(r$check_name)) r$check_name else nm, Key = nm,
+              Penalty = r$penalty %||% NA_real_, Max_Penalty = r$max_penalty %||% NA_real_,
+              Score_pct = score_pct, Test_statistic = round(r$test_statistic %||% NA_real_, 4),
+              P_value = round(r$p_value %||% NA_real_, 4),
+              Status = if (!is.na(score_pct)) ifelse(score_pct >= 80, "OK", "Issue") else "?",
+              Message = r$message %||% "", stringsAsFactors = FALSE
+            )
+          }))
+        }
+        if (!is.null(mort_an$tables)) sheets <- c(sheets, .collect_all_tables(mort_an$tables))
+        if (length(sheets) == 0) {
+          showNotification("Nothing to export — run the report first.", type = "error")
+          return(invisible(NULL))
+        }
+        tryCatch(openxlsx::write.xlsx(sheets, file),
+          error = function(e) showNotification(paste("Export failed:", conditionMessage(e)), type = "error"))
+      })
+
+    observeEvent(input$quality_validated_mort, {
       iphra_try({
-        # --- Validation ---
-        iphra_message(
-          iphra_txt("User initiated mortality quality report export."),
-          origin = iphra_txt("Quality Mortality: Export")
-        )
-
-        # --- Core Logic ---
-        # Placeholder for actual export logic
-        # if (input$quality_validated_mortality) { ... export with flag ... }
-
-        # --- Result Handling ---
-        iphra_message(
-          iphra_txt("Mortality quality report export process initiated successfully."),
-          origin = iphra_txt("Quality Mortality: Export")
-        )
-
-      },
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Export"),
-      hint = iphra_txt("Verify that export logic and file paths are correctly configured.")
-      )
+        iphra_set_checkbox_status("quality", "mortality_quality_complete",
+          isTRUE(input$quality_validated_mort), session)
+      }, on_error = "warn", origin = "Quality Mortality: Validation Checkbox")
     })
 
-    # =====================================================
-    # --- Observer: Generate Mortality Quality Report (placeholder) ---
-    # =====================================================
-    observeEvent(input$generate_mortality_quality, {
-      iphra_try({
-
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Validation checks passed (dummy mode)."),
-          origin = iphra_txt("Quality Mortality: Generate Report")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_generate_mortality_quality/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        # --- Future: link to computation or summary generation ---
-        # e.g., session$userData$mortality_quality_report <- generate_mortality_report_data()
-
-        iphra_message(
-          iphra_txt("Mortality quality report generation initiated 🧮"),
-          origin = iphra_txt("Quality Mortality: Generate Report")
-        )
-
-        Sys.sleep(0.3)
-
-        iphra_message(
-          iphra_txt("Mortality quality report generation completed successfully ✅"),
-          origin = iphra_txt("Quality Mortality: Generate Report")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_generate_mortality_quality/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Mortality quality report generation simulated successfully (placeholder)."),
-          origin = iphra_txt("Quality Mortality: Generate Report")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_generate_mortality_quality/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Generate Report"),
-      hint = iphra_txt("Check event binding or reactive computation logic if this fails.")
-      )
+    # ── Debug ─────────────────────────────────────────────────────────────────
+    output$mort_obj_structure <- renderPrint({
+      mort_an <- mort_analytics_obj()
+      if (is.null(mort_an)) { cat("mort_an not generated yet.\n"); return(invisible()) }
+      cat("=== overall_score ===\n"); cat(mort_an$overall_score %||% NA, "\n\n")
+      cat("=== analysis_results ===\n")
+      ar <- mort_an$analysis_results
+      if (is.null(ar)) cat("  (NULL)\n")
+      else for (nm in names(ar)) {
+        d <- ar[[nm]]
+        if (is.data.frame(d)) cat(sprintf("  $%s: %d x %d\n", nm, nrow(d), ncol(d)))
+        else cat(sprintf("  $%s: %s\n", nm, class(d)[[1]]))
+      }
+      cat("\n=== plausibility_results ===\n")
+      pr <- mort_an$plausibility_results
+      if (is.null(pr) || length(pr) == 0) cat("  (empty)\n")
+      else for (nm in names(pr)) {
+        r <- pr[[nm]]
+        cat(sprintf("  %s: penalty=%s/%s\n", nm, r$penalty %||% NA, r$max_penalty %||% NA))
+      }
+      cat("\n=== tables — top-level: ===\n")
+      tbls <- mort_an$tables
+      if (is.null(tbls)) cat("  (NULL)\n") else cat(" ", paste(names(tbls), collapse = ", "), "\n")
+      cat("\n=== visualizations — groups: ===\n")
+      viz <- mort_an$visualizations
+      if (is.null(viz) || length(viz) == 0) cat("  (empty)\n")
+      else cat(" ", paste(names(viz), collapse = ", "), "\n")
     })
 
-    # =====================================================
-    # --- Observer: Table Disaggregation Selection ---
-    # =====================================================
-    observeEvent(input$table_m_selector, {
-      iphra_try({
+    output$download_mort_tables <- downloadHandler(
+      filename = function() paste0("mortality_tables_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        mort_an <- mort_analytics_obj()
+        if (is.null(mort_an)) { showNotification("No Mortality object yet.", type = "warning"); return() }
+        sheets <- .collect_all_tables(mort_an$tables %||% list())
+        if (length(sheets) == 0) { showNotification("No exportable tables found.", type = "warning"); return() }
+        openxlsx::write.xlsx(sheets, file)
+      })
 
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        selected_table <- input$table_m_selector
-        iphra_message(
-          iphra_txt(paste("User selected mortality disaggregation table:", selected_table)),
-          origin = iphra_txt("Quality Mortality: Table Selector")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_table_m_selector/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        # --- Future: dynamically update displayed table based on selection ---
-        # e.g., session$userData$mortality_table_selection <- selected_table
-
-        # --- Dummy placeholder ---
-        Sys.sleep(0.2)
-        iphra_message(
-          iphra_txt("Mortality table disaggregation selection processed successfully."),
-          origin = iphra_txt("Quality Mortality: Table Selector")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_table_m_selector/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Table selector observer executed successfully (placeholder)."),
-          origin = iphra_txt("Quality Mortality: Table Selector")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_table_m_selector/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Table Selector"),
-      hint = iphra_txt("Ensure table selection input is bound correctly in the UI.")
-      )
-    })
-
-    # =====================================================
-    # --- Observer: Strata Selection ---
-    # =====================================================
-    observeEvent(input$select_strata_m, {
-      iphra_try({
-
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        selected_strata <- input$select_strata_m
-        iphra_message(
-          iphra_txt(paste("User selected mortality strata:", selected_strata)),
-          origin = iphra_txt("Quality Mortality: Strata Selection")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_select_strata_m/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        # --- Future: trigger data filtering or table updates ---
-        # e.g., session$userData$mortality_selected_strata <- selected_strata
-
-        iphra_message(
-          iphra_txt("Mortality strata selection processed successfully."),
-          origin = iphra_txt("Quality Mortality: Strata Selection")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_select_strata_m/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Strata selection observer executed successfully (placeholder)."),
-          origin = iphra_txt("Quality Mortality: Strata Selection")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_select_strata_m/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Strata Selection"),
-      hint = iphra_txt("Ensure strata dropdown binding is correctly configured.")
-      )
-    })
-
-    # =====================================================
-    # --- Observer: Disaggregation Level Selection ---
-    # =====================================================
-    observeEvent(input$disaggregation_level_m, {
-      iphra_try({
-
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        level <- input$disaggregation_level_m
-        iphra_message(
-          iphra_txt(paste("User selected mortality disaggregation level:", level)),
-          origin = iphra_txt("Quality Mortality: Disaggregation Level")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_disaggregation_level_m/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        # --- Future: trigger reactive filtering of visuals or summaries ---
-        # e.g., session$userData$mortality_disagg_level <- level
-
-        iphra_message(
-          iphra_txt("Mortality disaggregation level updated successfully."),
-          origin = iphra_txt("Quality Mortality: Disaggregation Level")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_disaggregation_level_m/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Disaggregation level observer executed successfully (placeholder)."),
-          origin = iphra_txt("Quality Mortality: Disaggregation Level")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_disaggregation_level_m/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Disaggregation Level"),
-      hint = iphra_txt("Ensure the dropdown binding is active and reactive updates are defined.")
-      )
-    })
-
-    # =====================================================
-    # --- Observer: Visualization Type Selection ---
-    # =====================================================
-    observeEvent(input$viz_type_m, {
-      iphra_try({
-
-        # ────────────────────────────────────────────────
-        
-        # ────────────────────────────────────────────────
-        # 1️⃣ VALIDATION & PRECONDITIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        viz_type <- input$viz_type_m
-        iphra_message(
-          iphra_txt(paste("User selected mortality visualization type:", viz_type)),
-          origin = iphra_txt("Quality Mortality: Visualization Type")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_viz_type_m/Validation")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        # --- Future: trigger re-render of plots ---
-        # e.g., update reactive plot objects or notify user
-
-        iphra_message(
-          iphra_txt("Mortality visualization type processed successfully."),
-          origin = iphra_txt("Quality Mortality: Visualization Type")
-        )
-
-        # ────────────────────────────────────────────────
-        }, step = "mod_quality_mortality_server/observeEvent_viz_type_m/Core Logic")
-        if (iphra_failed(result)) return(result)
-
-        # ────────────────────────────────────────────────
-        # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-        # ────────────────────────────────────────────────
-        result <- iphra_try_step({
-          # ────────────────────────────────────────────────
-        iphra_message(
-          iphra_txt("Visualization type observer executed successfully (placeholder)."),
-          origin = iphra_txt("Quality Mortality: Visualization Type")
-        )
-        }, step = "mod_quality_mortality_server/observeEvent_viz_type_m/Result Handling")
-        if (iphra_failed(result)) return(result)
-
-},
-      on_error = "warn",
-      origin = iphra_txt("Quality Mortality: Visualization Type"),
-      hint = iphra_txt("Ensure visualization dropdown is bound and responsive.")
-      )
-    })
+    output$download_mort_base_data <- downloadHandler(
+      filename = function() paste0("mort_an_base_data_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content  = function(file) {
+        mort_an <- mort_analytics_obj()
+        if (is.null(mort_an)) { showNotification("No Mortality object yet.", type = "warning"); return() }
+        base <- tryCatch(as.data.frame(mort_an$data), error = function(e) NULL)
+        if (is.null(base)) { showNotification("Could not extract base data.", type = "warning"); return() }
+        openxlsx::write.xlsx(base, file)
+      })
 
   })
 }
-
-## To be copied in the UI
-# mod_quality_mortality_ui("quality_mortality_1")
-
-## To be copied in the server
-# mod_quality_mortality_server("quality_mortality_1")

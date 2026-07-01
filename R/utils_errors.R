@@ -92,6 +92,7 @@ iphra_log <- function(level, message, origin = NULL) {
 #' @return Invisibly returns `NULL`.
 #' @keywords internal
 .iphra_notify <- function(message, type = c("message", "warning", "error")) {
+  if (isTRUE(getOption("iphra.silent_notify"))) return(invisible(NULL))
   type <- match.arg(type)
   if (requireNamespace("shiny", quietly = TRUE) && shiny::isRunning()) {
     shiny::showNotification(message, type = type)

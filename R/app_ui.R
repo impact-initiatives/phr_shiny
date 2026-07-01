@@ -134,7 +134,7 @@ app_ui <- function(request) {
              div(class = "container-fluid",
                  # Brand / title
                  div(class = "navbar-header",
-                     tags$a(class = "navbar-brand", href = "#", "IPHRA")
+                     tags$a(class = "navbar-brand", href = "#", "PHR -- menu")
                  ),
                  # Dropdown menus
                  tags$ul(class = "nav navbar-nav",
@@ -297,7 +297,7 @@ app_ui <- function(request) {
                                          tags$li(class = "divider"),
                                          tags$li(
                                            tags$a(
-                                             href = "#", 
+                                             href = "#",
                                              id = "debug_toggle",
                                              onclick = "Shiny.setInputValue('debug_toggle', Date.now());",
                                              tags$span(class = "glyphicon glyphicon-console"),
@@ -331,19 +331,19 @@ app_ui <- function(request) {
                                                         tags$span(class = "caret caret-right")),
                                                  tags$ul(class = "dropdown-menu",
                                                          tags$li(tags$a(href = "#",
-                                                                        onclick = "Shiny.setInputValue('zoom_level', 50);",
+                                                                        onclick = "document.body.style.zoom='50%';",
                                                                         "50%")),
                                                          tags$li(tags$a(href = "#",
-                                                                        onclick = "Shiny.setInputValue('zoom_level', 75);",
+                                                                        onclick = "document.body.style.zoom='75%';",
                                                                         "75%")),
                                                          tags$li(tags$a(href = "#",
-                                                                        onclick = "Shiny.setInputValue('zoom_level', 100);",
+                                                                        onclick = "document.body.style.zoom='100%';",
                                                                         "100%")),
                                                          tags$li(tags$a(href = "#",
-                                                                        onclick = "Shiny.setInputValue('zoom_level', 125);",
+                                                                        onclick = "document.body.style.zoom='125%';",
                                                                         "125%")),
                                                          tags$li(tags$a(href = "#",
-                                                                        onclick = "Shiny.setInputValue('zoom_level', 150);",
+                                                                        onclick = "document.body.style.zoom='150%';",
                                                                         "150%"))
                                                  )
                                          ),
@@ -785,232 +785,43 @@ app_ui <- function(request) {
 
     golem_add_external_resources(),
     fluidPage(
-      titlePanel(iphra_txt("IPHRA App")),
+      titlePanel(iphra_txt("Public Health R Toolkit")),
 
-      # ------------------ Primary Navbar
+      navbarPage(
+        title = NULL,
+        id = "workflow_nav",
+        collapsible = TRUE,
+        fluid = TRUE,
 
-        navbarPage(
-          title = NULL,
-          id = "workflow_nav",
-          collapsible = TRUE,
-          fluid = TRUE,
-          # Guidance ####
-          tabPanel(iphra_txt("Guidance"), mod_guidance_ui("guidance")),
-          # Research Tracking ####
-          tabPanel(iphra_txt("Research Tracking"), mod_research_tracking_ui("research_tracking")),
-          # Goals and Objectives ####
-          tabPanel(iphra_txt("Goals and Objectives"), mod_goals_ui("goals")),
-          # Tool Design ####
-          tabPanel(iphra_txt("Tool Design"),
+        # ── 1. Data Import ────────────────────────────────────────────────────
+        tabPanel(iphra_txt("Data Import"),
+          mod_data_household_ui("data_household")
+        ),
 
-                   mod_tools_master_ui("tools_master"),
+        # ── 2. Data Validation ────────────────────────────────────────────────
+        tabPanel(iphra_txt("Data Validation"),
+          mod_data_validation_ui("data_validation")
+        ),
 
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Core Household Tool"), mod_tools_household_ui("tools_household")),
-                     tabPanel(iphra_txt("Core Community Tools"), mod_tools_community_ui("tools_community")),
-                     tabPanel(iphra_txt("Health and Nutrition Tools"), mod_tools_health_ui("tools_health")),
-                     tabPanel(iphra_txt("FSL Tools"), mod_tools_fsl_ui("tools_fsl")),
-                     tabPanel(iphra_txt("WASH Tools"), mod_tools_wash_ui("tools_wash")),
-                   )
-          ),
-          # Planning ####
-          tabPanel(iphra_txt("Planning and Sampling"), mod_planning_sample_size_ui("planning_sample_size")
-          ),
-          # tabPanel("Planning",
-          #          tabsetPanel(
-          #            tabPanel("Sample Size", mod_planning_sample_size_ui("planning_sample_size")),
-          #            tabPanel("Survey Days and Team", mod_planning_days_teams_ui("planning_days_teams"))
-          #          )
-          # ),
-          # Sampling ####
-          # tabPanel("Sampling",
-          #          tabsetPanel(
-          #            tabPanel("Household Data", mod_sampling_household_ui("sampling_household")),
-          #          )
-          # ),
-          # Data Import ####
-          tabPanel(iphra_txt("Data Import"),
+        # ── 3. Data Cleaning ──────────────────────────────────────────────────
+        tabPanel(iphra_txt("Data Cleaning"),
+          mod_cleaning_log_main_ui("cleaning_log_main")
+        ),
 
-                   mod_data_master_ui("data_master"),
+        # ── 4. Quality Checks ─────────────────────────────────────────────────
+        tabPanel(iphra_txt("Quality Checks"),
+          mod_quality_checks_ui("quality_checks")
+        ),
 
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Household Data"), mod_data_household_ui("data_household")),
-                     tabPanel(iphra_txt("Community KII Data"), mod_data_community_kii_ui("data_community_kii")),
-                     tabPanel(iphra_txt("FSL NGO KII Data"), mod_data_fsl_kii_ui("data_fsl_kii")),
-                     tabPanel(iphra_txt("WASH NGO KII Data"), mod_data_wash_kii_ui("data_wash_kii")),
-                     tabPanel(iphra_txt("Health Facility KII Data"), mod_data_health_kii_ui("data_health_kii")),
-                     tabPanel(iphra_txt("Nutrition Facility KII Data"), mod_data_nut_kii_ui("data_nut_kii")),
-                     tabPanel(iphra_txt("Community Observation"), mod_data_community_obs_ui("data_community_obs")),
-                     tabPanel(iphra_txt("Water Point Observation"), mod_data_water_obs_ui("data_water_obs")),
-                     tabPanel(iphra_txt("Latrine Observation"), mod_data_latrine_obs_ui("data_latrine_obs")),
-                     tabPanel(iphra_txt("Health Facility Observation"), mod_data_healthfacility_obs_ui("data_healthfacility_obs")),
-                     tabPanel(iphra_txt("Nutrition Facility Observation"), mod_data_nutfacility_obs_ui("data_nutfacility_obs")),
-                     tabPanel(iphra_txt("Livelihoods Observation"), mod_data_livelihoods_obs_ui("data_livelihoods_obs")),
-                   )
-          ),
-          # Data Collection Monitoring
-          tabPanel(iphra_txt("Data Collection Monitoring"),
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Completion Tracking"), mod_monitoring_tracking_ui("monitoring_tracking")),
-                     tabPanel(iphra_txt("Spatial Checks"), mod_monitoring_spatial_check_ui("monitoring_spatial_check"))
-                   )
-                ),
-          # Quality Reports ####
-          tabPanel(iphra_txt("Quality Reports"),
-
-                   mod_quality_master_ui("quality_master"),
-
-                   tabsetPanel(
-                     tabPanel(iphra_txt("General"), mod_quality_general_ui("quality_general")),
-                     tabPanel(iphra_txt("FSL"), mod_quality_fsl_ui("quality_fsl")),
-                     tabPanel(iphra_txt("WASH"), mod_quality_wash_ui("quality_wash")),
-                     tabPanel(iphra_txt("Health"), mod_quality_health_ui("quality_health")),
-                     tabPanel(iphra_txt("Nutrition"), mod_quality_nut_ui("quality_nut")),
-                     tabPanel(iphra_txt("MUAC"), mod_quality_muac_ui("quality_muac")),
-                     tabPanel(iphra_txt("Mortality"), mod_quality_mortality_ui("quality_mortality")),
-                     tabPanel(iphra_txt("Other"), mod_quality_other_ui("quality_other")),
-                   )
-          ),
-          # Data Cleaning ####
-          tabPanel(iphra_txt("Data Cleaning"),
-
-                   mod_cleaning_log_master_ui("cleaning_log_master"),
-
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Cleaning Log"),
-                              tabsetPanel(id = "cleaning_log",
-                                          tabPanel(iphra_txt("Main Household"), mod_cleaning_log_main_ui("cleaning_log_main")),
-                                          tabPanel(iphra_txt("Roster"), mod_cleaning_log_roster_ui("cleaning_log_roster")),
-                                          tabPanel(iphra_txt("Health"), mod_cleaning_log_health_ui("cleaning_log_health")),
-                                          tabPanel(iphra_txt("Water Container"), mod_cleaning_log_water_ui("cleaning_log_water")),
-                                          tabPanel(iphra_txt("Nutrition"), mod_cleaning_log_nut_ui("cleaning_log_nut")),
-                                          tabPanel(iphra_txt("Woman"), mod_cleaning_log_woman_ui("cleaning_log_woman")),
-                                          tabPanel(iphra_txt("Mortality"), mod_cleaning_log_mortality_ui("cleaning_log_mortality")),
-
-                                          tabPanel(iphra_txt("Community KII"), mod_cleaning_log_community_kii_ui("cleaning_log_community_kii")),
-                                          tabPanel(iphra_txt("FSL KII"), mod_cleaning_log_fsl_kii_ui("cleaning_log_fsl_kii")),
-                                          tabPanel(iphra_txt("WASH KII"), mod_cleaning_log_wash_kii_ui("cleaning_log_wash_kii")),
-                                          tabPanel(iphra_txt("Health Facility KII"), mod_cleaning_log_health_kii_ui("cleaning_log_health_kii")),
-                                          tabPanel(iphra_txt("Nutrition Facility KII"), mod_cleaning_log_nut_kii_ui("cleaning_log_nut_kii")),
-                                          tabPanel(iphra_txt("Community Observation"), mod_cleaning_log_community_obs_ui("cleaning_log_community_obs")),
-                                          tabPanel(iphra_txt("Health Facility Observation"), mod_cleaning_log_health_obs_ui("cleaning_log_health_obs")),
-                                          tabPanel(iphra_txt("Nutrition Facility Observation"), mod_cleaning_log_nut_obs_ui("cleaning_log_nut_obs")),
-                                          tabPanel(iphra_txt("Water Point Observation"), mod_cleaning_log_water_obs_ui("cleaning_log_water_obs")),
-                                          tabPanel(iphra_txt("Latrine Observation"), mod_cleaning_log_latrine_obs_ui("cleaning_log_latrine_obs")),
-                                          tabPanel(iphra_txt("Livelihoods Observation"), mod_cleaning_log_livelihoods_obs_ui("cleaning_log_livelihoods_obs")),
-                                          tabPanel(iphra_txt("Grave Counting"), mod_cleaning_log_graves_obs_ui("cleaning_log_graves_obs"))
-                                          )
-                                 ),
-                     tabPanel(iphra_txt("Deletion Log"),
-                              tabsetPanel(id = "deletion_log",
-                                          tabPanel(iphra_txt("Main Household"), mod_deletion_log_main_ui("deletion_log_main")),
-                                          tabPanel(iphra_txt("Roster"), mod_deletion_log_roster_ui("deletion_log_roster")),
-                                          tabPanel(iphra_txt("Health"), mod_deletion_log_health_ui("deletion_log_health")),
-                                          tabPanel(iphra_txt("Water Container"), mod_deletion_log_water_ui("deletion_log_water")),
-                                          tabPanel(iphra_txt("Nutrition"), mod_deletion_log_nut_ui("deletion_log_nut")),
-                                          tabPanel(iphra_txt("Woman"), mod_deletion_log_woman_ui("deletion_log_woman")),
-                                          tabPanel(iphra_txt("Mortality"), mod_deletion_log_mortality_ui("deletion_log_mortality")),
-
-                                          tabPanel(iphra_txt("Community KII"), mod_deletion_log_community_kii_ui("deletion_log_community_kii")),
-                                          tabPanel(iphra_txt("FSL KII"), mod_deletion_log_fsl_kii_ui("deletion_log_fsl_kii")),
-                                          tabPanel(iphra_txt("WASH KII"), mod_deletion_log_wash_kii_ui("deletion_log_wash_kii")),
-                                          tabPanel(iphra_txt("Health Facility KII"), mod_deletion_log_health_kii_ui("deletion_log_health_kii")),
-                                          tabPanel(iphra_txt("Nutrition Facility KII"), mod_deletion_log_nut_kii_ui("deletion_log_nut_kii")),
-                                          tabPanel(iphra_txt("Community Observation"), mod_deletion_log_community_obs_ui("deletion_log_community_obs")),
-                                          tabPanel(iphra_txt("Health Facility Observation"), mod_deletion_log_health_obs_ui("deletion_log_health_obs")),
-                                          tabPanel(iphra_txt("Nutrition Facility Observation"), mod_deletion_log_nut_obs_ui("deletion_log_nut_obs")),
-                                          tabPanel(iphra_txt("Water Point Observation"), mod_deletion_log_water_obs_ui("deletion_log_water_obs")),
-                                          tabPanel(iphra_txt("Latrine Observation"), mod_deletion_log_latrine_obs_ui("deletion_log_latrine_obs")),
-                                          tabPanel(iphra_txt("Livelihoods Observation"), mod_deletion_log_livelihoods_obs_ui("deletion_log_livelihoods_obs")),
-                                          tabPanel(iphra_txt("Grave Counting"), mod_deletion_log_graves_obs_ui("deletion_log_graves_obs")))
-
-                                          )
-                                 )
-          ),
-
-          # Data Analysis Plan ####
-          tabPanel(iphra_txt("Data Analysis Plan"),
-
-                   mod_dap_ui("dap"),
-
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Quantitative"), mod_dap_quant_ui("dap_quant")),
-                     tabPanel(iphra_txt("Qualitative"), mod_dap_qual_ui("dap_qual"))
-                   )
-              ),
-
-          # Another main tab with sub-tabs
-          # Analysis ####
-          tabPanel(iphra_txt("Analysis"),
-
-                   shinyjs::useShinyjs(),
-                   mod_analysis_master_ui("analysis_master"),
-
-                   tabsetPanel(
-
-                   tabPanel(iphra_txt("Quantitative"),
-                            tabsetPanel(
-                              tabPanel(iphra_txt("Summary"), mod_analysis_summary_ui("analysis_summary")),
-                              tabPanel(iphra_txt("Demographics"), mod_analysis_demographics_ui("analysis_demographics")),
-                              tabPanel(iphra_txt("FSL"), mod_analysis_fsl_ui("analysis_fsl")),
-                              tabPanel(iphra_txt("WASH"), mod_analysis_wash_ui("analysis_wash")),
-                              tabPanel(iphra_txt("Health"), mod_analysis_health_ui("analysis_health")),
-                              tabPanel(iphra_txt("Nutrition"), mod_analysis_nut_ui("analysis_nut")),
-                              tabPanel(iphra_txt("MUAC"), mod_analysis_muac_ui("analysis_muac")),
-                              tabPanel(iphra_txt("Mortality"), mod_analysis_mortality_ui("analysis_mortality")),
-                              tabPanel(iphra_txt("Other"), mod_analysis_other_ui("analysis_other"))
-                            )),
-                   tabPanel(iphra_txt("Qualitative"),
-                            tabsetPanel(
-                              tabPanel(iphra_txt("FSL"), mod_analysis_qual_fsl_ui("analysis_qual_fsl")),
-                              tabPanel(iphra_txt("WASH"), mod_analysis_qual_wash_ui("analysis_qual_wash")),
-                              tabPanel(iphra_txt("Health"), mod_analysis_qual_health_ui("analysis_qual_health")),
-                              tabPanel(iphra_txt("Nutrition"), mod_analysis_qual_nutrition_ui("analysis_qual_nutrition")),
-                              tabPanel(iphra_txt("Shelter and NFIs"), mod_analysis_qual_shelter_other_ui("analysis_qual_shelter_other")),
-                              # tabPanel("Livelihoods and Markets", mod_analysis_qual_livelihoods_markets_ui("analysis_qual_livelihoods_markets")),
-
-                            ))
-                   )
-
-          ),
-          # Integrated Analysis ####
-          tabPanel(iphra_txt("Integrated Analysis"),
-
-                   tabPanel(iphra_txt("Summary"), mod_integrated_analysis_summary_ui("integrated_analysis_summary"))
-
-                   ),
-
-          # Other main tabs without subtabs
-          # Reporting ####
-          tabPanel(iphra_txt("Reporting"),
-                   tabsetPanel(
-                     tabPanel(iphra_txt("Preliminary PPT"), mod_reporting_ppt_ui("reporting_ppt")),
-                     tabPanel(iphra_txt("Technical Report"), mod_reporting_report_ui("reporting_report")),
-                     tabPanel(iphra_txt("Brief"), mod_reporting_brief_ui("reporting_brief")),
-                   ))
+        # ── 5. Data Analysis Plan ─────────────────────────────────────────────
+        tabPanel(iphra_txt("Data Analysis Plan"),
+          mod_analysis_dap_ui("analysis_dap")
         )
-      ),
-
-    # Hidden modules (modal-based, no visible UI but need namespace setup)
-    mod_repair_maps_ui("repair_maps"),
-
-    # Hidden debug panel at bottom of UI
-    # div(
-    #   id = "debug_panel",
-    #   style = "display:none; position:fixed; bottom:0; left:0; right:0;
-    #        background-color:white; border-top:2px solid #999;
-    #        max-height:40%; overflow:auto; padding:10px; z-index:9999;",
-    #   h4("Debug Log (Session)"),
-    #   shiny::tableOutput("log_table")
-    # )
-
-      # ------------------ Secondary Navbar with Workflow
-        # Main functional tab with sub-tabs
-
-        # tabPanel("Demographics", mod_demographics_ui("demographics")),
-        # tabPanel("Shelter", mod_shelter_ui("shelter")),
-        # tabPanel("Other", mod_other_ui("other"))
       )
+    ),
+
+    mod_repair_maps_ui("repair_maps")
+  )
 }
 
 #' Add external Resources to the Application
