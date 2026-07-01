@@ -1,4 +1,4 @@
-#' analysis_qual_nutrition UI Function
+﻿#' analysis_qual_nutrition UI Function
 #'
 #' @description A shiny Module.
 #'
@@ -419,3 +419,4 @@ mod_analysis_qual_nutrition_server <- function(id) {
 
 ## To be copied in the server
 # mod_analysis_qual_nutrition_server("analysis_qual_nutrition_1")
+

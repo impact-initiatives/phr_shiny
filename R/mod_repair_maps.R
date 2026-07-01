@@ -1,207 +1,83 @@
 #' Repair Maps UI Function
 #'
-#' @description A Shiny module for repairing variable and value maps of datasets
-#'   with an interactive rhandsontable interface.
-#'
 #' @param id Internal parameter for {shiny}.
-#'
 #' @noRd
-#'
-#' @importFrom shiny NS tagList
 mod_repair_maps_ui <- function(id) {
   ns <- NS(id)
-  # Empty tagList - this is a modal-based module with no visible UI elements
-  # The modal is shown dynamically via showModal() in the server function
   tagList()
 }
 
-#' Get dataset display names
-#'
-#' @description Helper function to get consistent dataset display names
-#'
-#' @noRd
-get_dataset_names <- function() {
-  c(
-    "main_household" = "Main Household Data",
-    "roster" = "Roster Data",
-    "health_individual" = "Health Individual Data",
-    "water_container" = "Water Container Data",
-    "nutrition_individual" = "Nutrition Individual Data",
-    "woman_individual" = "Woman Individual Data",
-    "mortality_death" = "Mortality Death Data",
-    "community_kii" = "Community KII Data",
-    "fsl_ngo_kii" = "FSL NGO KII Data",
-    "wash_ngo_kii" = "WASH NGO KII Data",
-    "health_facility_kii" = "Health Facility KII Data",
-    "nutrition_facility_kii" = "Nutrition Facility KII Data",
-    "community_observation" = "Community Observation Data",
-    "water_point_observation" = "Water Point Observation Data",
-    "latrine_observation" = "Latrine Observation Data",
-    "health_facility_observation" = "Health Facility Observation Data",
-    "nutrition_facility_observation" = "Nutrition Facility Observation Data",
-    "livelihoods_observation" = "Livelihoods Observation Data"
-  )
-}
 
 #' Repair Maps Modal UI
-#'
-#' @description Creates the modal dialog UI for the repair maps interface
-#'
-#' @param ns Namespace function
-#' @param dataset Character: Dataset identifier
-#'
 #' @noRd
-repair_maps_modal_ui <- function(ns, dataset = NULL) {
-
-  # Get dataset display names from helper
-  dataset_names <- get_dataset_names()
-
-  title <- if (!is.null(dataset) && dataset %in% names(dataset_names)) {
-    paste(iphra_txt("Repair Variable and Value Maps"), "-", dataset_names[dataset])
-  } else {
-    iphra_txt("Repair Variable and Value Maps")
-  }
-
+repair_maps_modal_ui <- function(ns) {
   modalDialog(
-    title = title,
+    title = "Repair Variable and Value Maps — Household Data",
     size = "l",
     easyClose = FALSE,
     footer = NULL,
 
     fluidRow(
-      # Sidebar with controls
+      # ── Sidebar ──────────────────────────────────────────────────────────────
       column(
         width = 3,
         wellPanel(
           style = "background-color: #f8f9fa; padding: 15px;",
 
-          h4(iphra_txt("Repair Actions"), style = "margin-top: 0;"),
-
-          hr(),
-
-          # Dataset Selection
-          selectInput(
-            ns("dataset_select"),
-            label = iphra_txt("Select Dataset"),
-            choices = setNames(names(dataset_names), dataset_names),
-            selected = dataset
-          ),
-
-          hr(),
-
-          # Map Type Selection
+          h5("Map Type", style = "margin-top: 0;"),
           radioButtons(
             ns("map_type"),
-            label = iphra_txt("Map Type"),
-            choices = c(
-              "Variable Map" = "variable",
-              "Value Map" = "value"
-            ),
+            label = NULL,
+            choices = c("Variable Map" = "variable", "Value Map" = "value"),
             selected = "variable"
           ),
 
           hr(),
 
-          # Edit Mode Toggle
-          checkboxInput(
-            ns("edit_mode"),
-            label = iphra_txt("Enable Editing"),
-            value = FALSE
-          ),
+          checkboxInput(ns("show_issues_only"), "Show unmapped only", value = TRUE),
 
           hr(),
 
-          # Action Buttons
-          actionButton(
-            ns("reset_default"),
-            label = iphra_txt("Reset to Default"),
-            icon = icon("refresh"),
-            class = "btn-warning btn-block",
-            style = "margin-bottom: 8px;"
-          ),
+          checkboxInput(ns("edit_mode"), "Enable editing", value = FALSE),
 
-          actionButton(
-            ns("apply_repair"),
-            label = iphra_txt("Apply Repair to Dataset"),
-            icon = icon("wrench"),
-            class = "btn-success btn-block",
-            style = "margin-bottom: 8px;"
-          ),
+          hr(),
 
           actionButton(
             ns("save_maps"),
-            label = iphra_txt("Save Maps"),
-            icon = icon("save"),
+            label = tagList(icon("save"), " Save Changes"),
             class = "btn-primary btn-block",
             style = "margin-bottom: 8px;"
           ),
 
           actionButton(
-            ns("validate_maps"),
-            label = iphra_txt("Validate Maps"),
-            icon = icon("check-circle"),
-            class = "btn-info btn-block",
-            style = "margin-bottom: 8px;"
-          ),
-
-          hr(),
-
-          # Close Button
-          actionButton(
             ns("close_modal"),
-            label = iphra_txt("Close Window"),
-            icon = icon("times"),
+            label = tagList(icon("times"), " Close"),
             class = "btn-secondary btn-block"
           )
         ),
 
-        # Validation Messages
         wellPanel(
           style = "background-color: #fff3cd; padding: 10px; margin-top: 10px;",
-          h5(iphra_txt("Validation Status")),
-          uiOutput(ns("validation_status"))
+          h6("Save Status"),
+          uiOutput(ns("save_status"))
         )
       ),
 
-      # Main content area with rhandsontable
+      # ── Main content ─────────────────────────────────────────────────────────
       column(
         width = 9,
         wellPanel(
           style = "padding: 15px;",
 
-          # Map Info
-          fluidRow(
-            column(
-              width = 12,
-              uiOutput(ns("map_info"))
-            )
-          ),
+          uiOutput(ns("map_instructions")),
 
           hr(),
 
-          # Instructions
-          fluidRow(
-            column(
-              width = 12,
-              tags$div(
-                class = "alert alert-info",
-                style = "margin-bottom: 15px;",
-                tags$strong(iphra_txt("Instructions:")),
-                tags$ul(
-                  tags$li(iphra_txt("Select a dataset and map type to view and edit mappings")),
-                  tags$li(iphra_txt("Variable maps define column name translations")),
-                  tags$li(iphra_txt("Value maps define cell value translations")),
-                  tags$li(iphra_txt("Enable editing to modify maps, then save your changes")),
-                  tags$li(iphra_txt("Click 'Apply Repair' to update the actual dataset with current maps"))
-                )
-              )
-            )
-          ),
+          uiOutput(ns("map_info")),
 
-          # The rhandsontable
           div(
             style = "overflow-x: auto;",
-            rhandsontable::rHandsontableOutput(ns("maps_table"), height = "400px")
+            rhandsontable::rHandsontableOutput(ns("maps_table"), height = "450px")
           )
         )
       )
@@ -209,461 +85,317 @@ repair_maps_modal_ui <- function(ns, dataset = NULL) {
   )
 }
 
-#' Repair Maps Server Functions
-#'
-#' @description Server logic for the repair maps module
-#'
-#' @param id Internal parameter for {shiny}.
-#' @param repair_trigger Reactive value that triggers repair maps opening
-#'   Should contain list(dataset = dataset_id)
-#'
+
+#' Repair Maps Server
+#' @param id Module id
+#' @param repair_trigger Reactive value; list with \code{dataset} element
 #' @noRd
 mod_repair_maps_server <- function(id, repair_trigger) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # Reactive values
-    current_maps <- reactiveVal(NULL)
-    current_dataset <- reactiveVal(NULL)
-    current_map_type <- reactiveVal("variable")
-    validation_result <- reactiveVal(list(valid = TRUE, messages = character()))
+    # ── Local state ───────────────────────────────────────────────────────────
+    current_maps  <- reactiveVal(NULL)
     maps_modified <- reactiveVal(FALSE)
+    save_message  <- reactiveVal(NULL)
+    avail_cols    <- reactiveVal(character())  # raw data column names
 
-    # Observe repair trigger to open modal
+    # ── Open modal ────────────────────────────────────────────────────────────
     observeEvent(repair_trigger(), {
       iphra_try({
         trigger <- repair_trigger()
-        req(trigger$dataset)
+        req(!is.null(trigger))
 
-        current_dataset(trigger$dataset)
-        current_map_type("variable")
+        hh_obj <- iphra_get_modules(session)$household_data
+        iphra_assert(
+          !is.null(hh_obj),
+          "No household data loaded. Import data first (Data Import tab)."
+        )
 
-        # Load the maps
-        maps_data <- load_dataset_maps(trigger$dataset, "variable")
-        current_maps(maps_data)
+        # Store available column names for dropdown
+        raw_df <- hh_obj$get_data("raw")
+        if (!is.null(raw_df)) avail_cols(c("", sort(names(raw_df))))
+        else                   avail_cols(character())
+
+        # Load maps
+        maps <- .get_maps(hh_obj, "variable", show_issues_only = TRUE)
+        current_maps(maps)
         maps_modified(FALSE)
+        save_message(NULL)
 
-        # Show modal
-        showModal(repair_maps_modal_ui(ns, trigger$dataset))
+        showModal(repair_maps_modal_ui(ns))
 
-        iphra_message(
-          paste("Repair maps opened for dataset:", trigger$dataset),
-          origin = "Repair Maps"
-        )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Open Modal"
-      )
+        iphra_message("Repair maps opened for household data.", origin = "Repair Maps")
+      }, on_error = "warn", origin = "Repair Maps: Open")
     })
 
-    # Map info display
-    output$map_info <- renderUI({
-      maps <- current_maps()
-      req(maps)
-
-      # Get dataset display names from helper
-      dataset_names <- get_dataset_names()
-
-      dataset_name <- dataset_names[current_dataset()]
-      map_type_label <- if (current_map_type() == "variable") "Variable Map" else "Value Map"
-
-      tagList(
-        tags$p(
-          tags$strong(iphra_txt("Dataset:")), " ", dataset_name,
-          " | ",
-          tags$strong(iphra_txt("Map Type:")), " ", map_type_label
-        ),
-        tags$p(
-          tags$strong(iphra_txt("Rows:")), " ", nrow(maps),
-          " | ",
-          tags$strong(iphra_txt("Columns:")), " ", ncol(maps)
-        ),
-        if (maps_modified()) {
-          tags$span(
-            class = "label label-warning",
-            style = "font-size: 12px;",
-            iphra_txt("Unsaved Changes")
-          )
-        }
-      )
-    })
-
-    # Render the rhandsontable
-    output$maps_table <- rhandsontable::renderRHandsontable({
-      maps <- current_maps()
-      req(maps)
-
-      edit_enabled <- isTRUE(input$edit_mode)
-
-      rhandsontable::rhandsontable(
-        maps,
-        readOnly = !edit_enabled,
-        rowHeaders = TRUE,
-        stretchH = "all",
-        overflow = "visible",
-        height = 380
-      ) %>%
-        rhandsontable::hot_cols(columnSorting = TRUE) %>%
-        rhandsontable::hot_context_menu(
-          allowRowEdit = edit_enabled,
-          allowColEdit = FALSE
-        )
-    })
-
-    # Observe table changes
-    observeEvent(input$maps_table, {
-      if (!is.null(input$maps_table)) {
-        new_data <- rhandsontable::hot_to_r(input$maps_table)
-        if (!identical(new_data, current_maps())) {
-          current_maps(new_data)
-          maps_modified(TRUE)
-        }
-      }
-    })
-
-    # Dataset selection change
-    observeEvent(input$dataset_select, {
+    # ── Reload when map_type or show_issues_only changes ─────────────────────
+    observeEvent(list(input$map_type, input$show_issues_only), {
+      req(!is.null(current_maps()))  # modal is open
       iphra_try({
-        req(input$dataset_select)
+        hh_obj <- iphra_get_modules(session)$household_data
+        req(!is.null(hh_obj))
 
-        current_dataset(input$dataset_select)
-
-        # Load the maps for the new dataset
-        maps_data <- load_dataset_maps(input$dataset_select, input$map_type)
-        current_maps(maps_data)
-        maps_modified(FALSE)
-
-        # Reset validation
-        validation_result(list(valid = TRUE, messages = character()))
-
-        iphra_message(
-          paste("Dataset selected:", input$dataset_select),
-          origin = "Repair Maps"
+        maps <- .get_maps(
+          hh_obj,
+          input$map_type %||% "variable",
+          show_issues_only = isTRUE(input$show_issues_only)
         )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Select Dataset"
-      )
+        current_maps(maps)
+        maps_modified(FALSE)
+      }, on_error = "warn", origin = "Repair Maps: Reload")
     }, ignoreInit = TRUE)
 
-    # Map type selection change
-    observeEvent(input$map_type, {
-      iphra_try({
-        req(input$map_type)
-        req(current_dataset())
-
-        current_map_type(input$map_type)
-
-        # Load the maps for the new type
-        maps_data <- load_dataset_maps(current_dataset(), input$map_type)
-        current_maps(maps_data)
-        maps_modified(FALSE)
-
-        # Reset validation
-        validation_result(list(valid = TRUE, messages = character()))
-
-        iphra_message(
-          paste("Map type changed to:", input$map_type),
-          origin = "Repair Maps"
-        )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Change Map Type"
-      )
-    }, ignoreInit = TRUE)
-
-    # Reset to default
-    observeEvent(input$reset_default, {
-      iphra_try({
-        req(current_dataset())
-        req(current_map_type())
-
-        maps_data <- load_default_dataset_maps(current_dataset(), current_map_type())
-        current_maps(maps_data)
-        maps_modified(FALSE)
-
-        showNotification(
-          iphra_txt("Maps reset to default"),
-          type = "message"
-        )
-
-        iphra_message(
-          "Maps reset to default",
-          origin = "Repair Maps"
-        )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Reset Default"
-      )
-    })
-
-    # Validate maps
-    observeEvent(input$validate_maps, {
-      iphra_try({
-        maps <- current_maps()
-        req(maps)
-
-        result <- validate_repair_maps(maps, current_map_type())
-        validation_result(result)
-
-        if (result$valid) {
-          showNotification(
-            iphra_txt("Map validation passed"),
-            type = "message"
-          )
-        } else {
-          showNotification(
-            iphra_txt("Map validation failed - see details"),
-            type = "error"
-          )
-        }
-
-        iphra_message(
-          paste("Map validation:", if (result$valid) "PASSED" else "FAILED"),
-          origin = "Repair Maps"
-        )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Validate"
-      )
-    })
-
-    # Validation status display
-    output$validation_status <- renderUI({
-      result <- validation_result()
-
-      if (length(result$messages) == 0) {
-        tags$span(
-          style = "color: green;",
-          icon("check-circle"),
-          " ",
-          iphra_txt("No issues detected")
+    # ── Instructions ──────────────────────────────────────────────────────────
+    output$map_instructions <- renderUI({
+      if (identical(input$map_type, "variable")) {
+        tags$div(
+          class = "alert alert-info", style = "margin-bottom: 10px;",
+          tags$strong("Variable Map: "), "Each row is a schema role phr expects. ",
+          "Set ", tags$em("mapped_column"), " to the matching column name in your file. ",
+          "Enable editing, update the table, then click Save Changes."
         )
       } else {
-        tagList(
-          lapply(result$messages, function(msg) {
-            tags$p(
-              style = "color: #856404; margin: 5px 0;",
-              icon("exclamation-triangle"),
-              " ",
-              msg
-            )
-          })
+        tags$div(
+          class = "alert alert-info", style = "margin-bottom: 10px;",
+          tags$strong("Value Map: "), "Each row is a canonical value phr expects for a role. ",
+          "Set ", tags$em("mapped_values"), " to the actual codes in your data (comma-separated). ",
+          "Example: if your data uses '1' for 'yes', enter '1'."
         )
       }
     })
 
-    # Save maps
+    # ── Map info header ───────────────────────────────────────────────────────
+    output$map_info <- renderUI({
+      maps <- current_maps()
+      req(!is.null(maps))
+
+      n_total    <- nrow(maps)
+      n_empty    <- if (identical(input$map_type, "variable")) {
+        sum(is.na(maps$mapped_column) | maps$mapped_column == "")
+      } else {
+        sum(is.na(maps$mapped_values) | maps$mapped_values == "")
+      }
+
+      tags$p(
+        style = "font-size: 0.88em; color: #555; margin-bottom: 8px;",
+        tags$strong("Showing: "), n_total, " row(s) | ",
+        tags$strong("Unmapped: "),
+        tags$span(
+          style = if (n_empty > 0) "color:#c0392b; font-weight:bold;" else "color:#2a7a2a;",
+          n_empty
+        ),
+        if (maps_modified()) tags$span(
+          style = "margin-left: 12px; color: #856404;",
+          icon("exclamation-triangle"), " Unsaved changes"
+        )
+      )
+    })
+
+    # ── Render rhandsontable ──────────────────────────────────────────────────
+    output$maps_table <- rhandsontable::renderRHandsontable({
+      maps <- current_maps()
+      req(!is.null(maps), nrow(maps) > 0)
+
+      edit_enabled <- isTRUE(input$edit_mode)
+      cols <- avail_cols()
+
+      tbl <- rhandsontable::rhandsontable(
+        maps,
+        readOnly      = !edit_enabled,
+        rowHeaders    = TRUE,
+        stretchH      = "all",
+        overflow      = "visible",
+        height        = 430
+      ) |>
+        rhandsontable::hot_cols(columnSorting = TRUE)
+
+      # Make only the editable column writable; others always read-only
+      if (identical(input$map_type, "variable")) {
+        tbl <- tbl |>
+          rhandsontable::hot_col("role",         readOnly = TRUE) |>
+          rhandsontable::hot_col("required_type", readOnly = TRUE)
+
+        if (edit_enabled && length(cols) > 1) {
+          tbl <- tbl |>
+            rhandsontable::hot_col(
+              "mapped_column",
+              type   = "dropdown",
+              source = cols,
+              strict = FALSE
+            )
+        }
+      } else {
+        tbl <- tbl |>
+          rhandsontable::hot_col("role",            readOnly = TRUE) |>
+          rhandsontable::hot_col("canonical_value", readOnly = TRUE)
+      }
+
+      tbl
+    })
+
+    # ── Track table edits ─────────────────────────────────────────────────────
+    observeEvent(input$maps_table, {
+      req(!is.null(input$maps_table))
+      new_data <- rhandsontable::hot_to_r(input$maps_table)
+      if (!identical(new_data, isolate(current_maps()))) {
+        current_maps(new_data)
+        maps_modified(TRUE)
+      }
+    })
+
+    # ── Save changes to phr object ────────────────────────────────────────────
     observeEvent(input$save_maps, {
       iphra_try({
         maps <- current_maps()
-        req(maps)
-        req(current_dataset())
-        req(current_map_type())
+        req(!is.null(maps))
 
-        # Validate before saving
-        result <- validate_repair_maps(maps, current_map_type())
-        if (!result$valid) {
-          showNotification(
-            iphra_txt("Please fix validation errors before saving"),
-            type = "error"
-          )
-          return()
+        hh_obj <- iphra_get_modules(session)$household_data
+        req(!is.null(hh_obj))
+
+        map_type <- input$map_type %||% "variable"
+
+        if (map_type == "variable") {
+          n_saved <- 0L
+          for (i in seq_len(nrow(maps))) {
+            role <- maps$role[i]
+            col  <- maps$mapped_column[i]
+            if (!is.na(col) && nzchar(trimws(col))) {
+              hh_obj$variable_map[[role]] <- trimws(col)
+              n_saved <- n_saved + 1L
+            }
+          }
+          save_message(list(ok = TRUE, text = paste(n_saved, "variable mapping(s) saved.")))
+
+        } else {
+          n_saved <- 0L
+          for (i in seq_len(nrow(maps))) {
+            role   <- maps$role[i]
+            cv     <- maps$canonical_value[i]
+            raw    <- maps$mapped_values[i]
+            if (!is.na(raw) && nzchar(trimws(raw))) {
+              vals <- trimws(strsplit(raw, ",\\s*")[[1]])
+              vals <- vals[nzchar(vals)]
+              if (length(vals) > 0) {
+                if (is.null(hh_obj$value_map[[role]])) hh_obj$value_map[[role]] <- list()
+                hh_obj$value_map[[role]][[cv]] <- vals
+                n_saved <- n_saved + 1L
+              }
+            }
+          }
+          save_message(list(ok = TRUE, text = paste(n_saved, "value mapping(s) saved.")))
         }
-
-        save_dataset_maps(
-          current_dataset(),
-          current_map_type(),
-          maps,
-          session
-        )
 
         maps_modified(FALSE)
-
-        showNotification(
-          paste(iphra_txt("Maps saved for"), current_dataset()),
-          type = "message"
-        )
+        iphra_set_unsaved_changes(TRUE, session)
 
         iphra_message(
-          paste("Maps saved for dataset:", current_dataset()),
+          paste("Maps saved:", save_message()$text),
           origin = "Repair Maps"
         )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Save"
-      )
+      }, on_error = "warn", origin = "Repair Maps: Save")
     })
 
-    # Apply repair to dataset
-    observeEvent(input$apply_repair, {
-      iphra_try({
-        maps <- current_maps()
-        req(maps)
-        req(current_dataset())
-        req(current_map_type())
-
-        # Validate before applying
-        result <- validate_repair_maps(maps, current_map_type())
-        if (!result$valid) {
-          showNotification(
-            iphra_txt("Please fix validation errors before applying repair"),
-            type = "error"
-          )
-          return()
-        }
-
-        # Apply the repair maps to the actual dataset
-        apply_repair_to_dataset(
-          current_dataset(),
-          current_map_type(),
-          maps,
-          session
-        )
-
-        showNotification(
-          paste(iphra_txt("Repair applied to"), current_dataset()),
-          type = "message"
-        )
-
-        iphra_message(
-          paste("Repair applied to dataset:", current_dataset()),
-          origin = "Repair Maps"
-        )
-      },
-      on_error = "warn",
-      origin = "Repair Maps: Apply Repair"
-      )
-    })
-
-    # Close modal
-    observeEvent(input$close_modal, {
-      if (maps_modified()) {
-        showModal(
-          modalDialog(
-            title = iphra_txt("Unsaved Changes"),
-            iphra_txt("You have unsaved changes. Are you sure you want to close?"),
-            footer = tagList(
-              actionButton(ns("confirm_close"), iphra_txt("Close Without Saving"), class = "btn-danger"),
-              actionButton(ns("cancel_close"), iphra_txt("Cancel"), class = "btn-secondary")
-            )
-          )
-        )
+    # ── Save status display ───────────────────────────────────────────────────
+    output$save_status <- renderUI({
+      msg <- save_message()
+      if (is.null(msg)) {
+        tags$span(style = "color: #999; font-size: 0.85em;", "No changes saved yet.")
+      } else if (isTRUE(msg$ok)) {
+        tags$span(style = "color: green; font-size: 0.85em;", icon("check"), " ", msg$text)
       } else {
+        tags$span(style = "color: #c0392b; font-size: 0.85em;", icon("times"), " ", msg$text)
+      }
+    })
+
+    # ── Close ─────────────────────────────────────────────────────────────────
+    observeEvent(input$close_modal, {
+      if (isTRUE(maps_modified())) {
+        showModal(modalDialog(
+          title = "Unsaved Changes",
+          "You have unsaved changes. Close anyway?",
+          footer = tagList(
+            actionButton(ns("confirm_close"), "Close without saving", class = "btn-danger"),
+            modalButton("Cancel")
+          )
+        ))
+      } else {
+        current_maps(NULL)
         removeModal()
       }
     })
 
-    # Confirm close with unsaved changes
     observeEvent(input$confirm_close, {
+      current_maps(NULL)
+      maps_modified(FALSE)
       removeModal()
-    })
-
-    # Cancel close
-    observeEvent(input$cancel_close, {
-      removeModal()
-      # Re-show the repair maps modal
-      showModal(repair_maps_modal_ui(ns, current_dataset()))
     })
 
   })
 }
 
-# Helper functions for loading/saving maps
 
-#' Load dataset maps
+# ── Helper: build map data frame from phr object ──────────────────────────────
+
 #' @noRd
-#' @note TODO: Backend Integration - Replace with actual data storage retrieval
-#' This should connect to the session storage or database where maps are persisted
-load_dataset_maps <- function(dataset, map_type) {
-  # Placeholder: Load maps from session storage or create default
-  # This would normally retrieve saved maps for the dataset
+.get_maps <- function(hh_obj, map_type = c("variable", "value"), show_issues_only = TRUE) {
+  map_type <- match.arg(map_type)
+
+  sch <- hh_obj$variable_schema
+  if (is.null(sch)) return(NULL)
+
   if (map_type == "variable") {
-    # Variable map: original_name -> new_name
-    data.frame(
-      original_variable = c("var1", "var2", "var3"),
-      mapped_variable = c("variable_1", "variable_2", "variable_3"),
+    roles <- names(sch$types %||% list())
+    vm    <- hh_obj$variable_map %||% list()
+
+    df <- data.frame(
+      role          = roles,
+      required_type = unlist(sch$types[roles], use.names = FALSE),
+      mapped_column = sapply(roles, function(r) {
+        v <- vm[[r]]
+        if (is.null(v) || is.na(v)) "" else as.character(v)
+      }),
       stringsAsFactors = FALSE
     )
-  } else {
-    # Value map: variable, original_value -> new_value
-    data.frame(
-      variable = c("status", "status", "type"),
-      original_value = c("1", "2", "A"),
-      mapped_value = c("Active", "Inactive", "Type A"),
-      stringsAsFactors = FALSE
-    )
-  }
-}
 
-#' Load default dataset maps
-#' @noRd
-#' @note TODO: Backend Integration - Implement loading of predefined default maps
-#' This should load default/standard maps for each dataset type
-load_default_dataset_maps <- function(dataset, map_type) {
-  # Placeholder: Load default maps
-  load_dataset_maps(dataset, map_type)
-}
-
-#' Validate repair maps
-#' @noRd
-validate_repair_maps <- function(maps, map_type) {
-  messages <- character()
-
-  # Check for empty maps
-  if (nrow(maps) == 0) {
-    messages <- c(messages, "Map table is empty")
-  }
-
-  # Check for required columns
-  if (map_type == "variable") {
-    required_cols <- c("original_variable", "mapped_variable")
-  } else {
-    required_cols <- c("variable", "original_value", "mapped_value")
-  }
-
-  missing_cols <- setdiff(required_cols, colnames(maps))
-  if (length(missing_cols) > 0) {
-    messages <- c(messages, paste("Missing required columns:", paste(missing_cols, collapse = ", ")))
-  }
-
-  # Check for NA values in key columns
-  if (map_type == "variable" && "original_variable" %in% colnames(maps)) {
-    if (any(is.na(maps$original_variable))) {
-      messages <- c(messages, "Original variable column contains NA values")
+    if (show_issues_only) {
+      df <- df[df$mapped_column == "" | is.na(df$mapped_column), , drop = FALSE]
     }
+    df
+
+  } else {
+    vm_schema <- sch$value_map %||% list()
+    vmap      <- hh_obj$value_map %||% list()
+
+    rows <- lapply(names(vm_schema), function(role) {
+      canonical_vals <- names(vm_schema[[role]])
+      lapply(canonical_vals, function(cv) {
+        mapped <- ""
+        if (role %in% names(vmap) && cv %in% names(vmap[[role]])) {
+          mapped <- paste(vmap[[role]][[cv]], collapse = ", ")
+        }
+        data.frame(
+          role            = role,
+          canonical_value = cv,
+          mapped_values   = mapped,
+          stringsAsFactors = FALSE
+        )
+      })
+    })
+    rows <- unlist(rows, recursive = FALSE)
+
+    if (length(rows) == 0) {
+      return(data.frame(
+        role = character(), canonical_value = character(),
+        mapped_values = character(), stringsAsFactors = FALSE
+      ))
+    }
+
+    df <- do.call(rbind, rows)
+
+    if (show_issues_only) {
+      df <- df[df$mapped_values == "" | is.na(df$mapped_values), , drop = FALSE]
+    }
+    df
   }
-
-  list(
-    valid = length(messages) == 0,
-    messages = messages
-  )
-}
-
-#' Save dataset maps
-#' @noRd
-#' @note TODO: Backend Integration - Implement persistence to session storage or database
-#' Maps should be saved per dataset and map_type for future retrieval
-save_dataset_maps <- function(dataset, map_type, maps, session) {
-  # Placeholder: Save maps to session storage
-  # This would normally save the maps for future use
-  iphra_message(
-    paste("Maps saved:", dataset, map_type),
-    origin = "Repair Maps: Save"
-  )
-}
-
-#' Apply repair to dataset
-#' @noRd
-#' @note TODO: Backend Integration - Connect to Data class repair_maps method
-#' Expected signature: data_object$repair_maps(variable_map = df, value_map = df)
-#' This should apply the repair maps to the actual dataset using the Data class method
-#' mentioned in the original requirements (develop-data branch, class_data.R)
-apply_repair_to_dataset <- function(dataset, map_type, maps, session) {
-  # Placeholder: Apply the repair maps to the actual dataset
-  # This would call the repair_maps method from the Data class
-  iphra_message(
-    paste("Repair applied:", dataset, map_type),
-    origin = "Repair Maps: Apply"
-  )
 }

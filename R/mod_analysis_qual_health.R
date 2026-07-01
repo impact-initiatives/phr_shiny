@@ -1,4 +1,4 @@
-#' analysis_qual_health UI Function
+﻿#' analysis_qual_health UI Function
 #'
 #' @description A shiny Module.
 #'
@@ -483,3 +483,4 @@ mod_analysis_qual_health_server <- function(id) {
 
 ## To be copied in the server
 # mod_analysis_qual_health_server("analysis_qual_health_1")
+
