@@ -1,0 +1,170 @@
+﻿== ensure_value ==
+function (value, default) 
+NULL
+== get_color_palette ==
+function (type = "reach1", n = NULL, reverse = FALSE) 
+NULL
+== group_colors ==
+function (n = NULL, reverse = FALSE) 
+NULL
+== hygiene_colors ==
+function (n = NULL, reverse = FALSE) 
+NULL
+== ipc_colors ==
+function (n = NULL, reverse = FALSE) 
+NULL
+== iycf_area_colors ==
+function (reverse = FALSE) 
+NULL
+== phr_assert ==
+function (condition, message, origin = NULL, hint = NULL) 
+NULL
+== phr_convert_date ==
+function (x, origin = "1970-01-01") 
+NULL
+== phr_convert_datetime ==
+function (x, tz = "UTC") 
+NULL
+== phr_error ==
+function (message, type = "Error", origin = NULL, hint = NULL) 
+NULL
+== phr_failed ==
+function (result) 
+NULL
+== phr_get_data_from_design ==
+function (survey_design, origin = NULL) 
+NULL
+== phr_infer_column_type ==
+function (x, name = NULL, return_details = FALSE) 
+NULL
+== phr_message ==
+function (message, origin = NULL) 
+NULL
+== phr_parse_hhmm ==
+function (x, origin = NULL) 
+NULL
+== phr_try ==
+function (expr, on_error = c("warn", "return", "abort"), origin = NULL, 
+    hint = NULL, step = NULL) 
+NULL
+== phr_try_step ==
+function (expr, step, hint = NULL) 
+NULL
+== phr_validate_all_character ==
+function (x, allowed_values = NULL, origin = NULL, hint = NULL, 
+    soft) 
+NULL
+== phr_validate_all_date ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_all_factor ==
+function (x, allowed_levels = NULL, expected_order = NULL, origin = NULL, 
+    hint = NULL, soft) 
+NULL
+== phr_validate_all_logical ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_all_numeric ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_character ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_choice ==
+function (x, choices, origin = NULL, soft) 
+NULL
+== phr_validate_column_types ==
+function (df, expected_types, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_columns ==
+function (df, required_cols, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_dataframe ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_date ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_date_order ==
+function (df, start_col, end_col, origin = NULL, hint = NULL, 
+    soft) 
+NULL
+== phr_validate_date_order_vectors ==
+function (start, end, origin = NULL, soft) 
+NULL
+== phr_validate_datetime ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_dependency ==
+function (df, col_a, col_b, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_factor ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_join_keys ==
+function (df, ref_df, key_col, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_list ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_logical ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_mutually_exclusive ==
+function (df, cols, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_no_constant_columns ==
+function (df, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_no_duplicates ==
+function (df, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_no_missing ==
+function (df, cols, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_non_negative ==
+function (df, cols, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_not_null ==
+function (x, origin = NULL, soft) 
+NULL
+== phr_validate_numeric ==
+function (x, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_pattern ==
+function (df, col, pattern, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_range ==
+function (df, col, min, max, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_reference_values ==
+function (df, col, ref_values, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_schema ==
+function (df, schema, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_unique ==
+function (df, cols, origin = NULL, hint = NULL, soft) 
+NULL
+== phr_validate_vector_length ==
+function (x, min_length = 1, exact_length = NULL, origin = NULL, 
+    soft) 
+NULL
+== phr_warning ==
+function (message, type = "Warning", origin = NULL, hint = NULL) 
+NULL
+== reach_colors ==
+function (ramp = 1, n = NULL, reverse = FALSE) 
+NULL
+== sanitation_colors ==
+function (n = NULL, reverse = FALSE) 
+NULL
+== sex_colors ==
+function (reverse = FALSE) 
+NULL
+== traffic_light_colors ==
+function (n = NULL, include_grey = TRUE, reverse = FALSE) 
+NULL
+== water_colors ==
+function (n = NULL, reverse = FALSE) 
+NULL
