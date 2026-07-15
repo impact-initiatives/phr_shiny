@@ -1,4 +1,4 @@
-#' analysis_qual_fsl UI Function
+﻿#' analysis_qual_fsl UI Function
 #'
 #' @description A shiny Module.
 #'
@@ -549,3 +549,4 @@ mod_analysis_qual_fsl_server <- function(id) {
 
 ## To be copied in the server
 # mod_analysis_qual_fsl_server("analysis_qual_fsl_1")
+

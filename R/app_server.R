@@ -77,26 +77,6 @@ app_server <- function(input, output, session) {
     }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
   }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
-  shiny::observeEvent(input$roster_cleaning_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("cleaning", "roster_cleaning_complete",
-                                 isTRUE(input$roster_cleaning_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$mortality_cleaning_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("cleaning", "mortality_cleaning_complete",
-                                 isTRUE(input$mortality_cleaning_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$nutrition_cleaning_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("cleaning", "nutrition_cleaning_complete",
-                                 isTRUE(input$nutrition_cleaning_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
   # ---- Quality Check Checkbox Observers ----
   shiny::observeEvent(input$general_quality_complete_checkbox, {
@@ -155,105 +135,7 @@ app_server <- function(input, output, session) {
     }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
   }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
-  # ---- Analysis Checkbox Observers ----
-  shiny::observeEvent(input$demographics_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "demographics_analysis_complete",
-                                 isTRUE(input$demographics_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
-  shiny::observeEvent(input$nutrition_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "nutrition_analysis_complete",
-                                 isTRUE(input$nutrition_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$muac_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "muac_analysis_complete",
-                                 isTRUE(input$muac_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$mortality_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "mortality_analysis_complete",
-                                 isTRUE(input$mortality_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$health_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "health_analysis_complete",
-                                 isTRUE(input$health_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$fsl_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "fsl_analysis_complete",
-                                 isTRUE(input$fsl_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$wash_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "wash_analysis_complete",
-                                 isTRUE(input$wash_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$other_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "other_analysis_complete",
-                                 isTRUE(input$other_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$summary_analysis_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("analysis", "summary_analysis_complete",
-                                 isTRUE(input$summary_analysis_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  # ---- Tools Checkbox Observers ----
-  shiny::observeEvent(input$household_tools_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("tools", "household_tools_complete",
-                                 isTRUE(input$household_tools_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$community_tools_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("tools", "community_tools_complete",
-                                 isTRUE(input$community_tools_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$fsl_tools_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("tools", "fsl_tools_complete",
-                                 isTRUE(input$fsl_tools_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$health_tools_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("tools", "health_tools_complete",
-                                 isTRUE(input$health_tools_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$wash_tools_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("tools", "wash_tools_complete",
-                                 isTRUE(input$wash_tools_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
   # ────────────────────────────────────────────────────────────────────────────
   # SCHEMA MANAGER MODULE
@@ -438,15 +320,6 @@ app_server <- function(input, output, session) {
   })
 
   # View Menu Observers
-  observeEvent(input$zoom_level, {
-    iphra_try({
-      # TODO: Implement zoom functionality
-      zoom <- input$zoom_level
-      showNotification(paste(iphra_txt("Zoom:"), zoom, "%", iphra_txt("(coming soon)")), type = "message")
-      iphra_message(paste("Zoom level set to:", zoom, "(placeholder)"), origin = "View Menu")
-    }, on_error = "warn", origin = "View Menu: Zoom")
-  })
-
   observeEvent(input$toggle_sidebar_btn, {
     iphra_try({
       # TODO: Implement sidebar toggle
@@ -647,219 +520,17 @@ app_server <- function(input, output, session) {
     )
   })
 
-  # GUIDANCE ####
-
-  mod_guidance_server("guidance")
-
-  # RESEARCH CYCLE TRACKING
-
-  mod_research_tracking_server("research_tracking")
-
-  # GOALS AND OBJECTIVES ####
-
-  mod_goals_server("goals", reference_objectives)
-
-  # TOOLS ####
-
-  mod_tools_master_server("tools_master")
-
-  mod_tools_household_server("tools_household")
-
-  mod_tools_community_server("tools_community")
-
-  mod_tools_health_server("tools_health")
-
-  mod_tools_fsl_server("tools_fsl")
-
-  mod_tools_wash_server("tools_wash")
-
-  # PLANNING ####
-
-  mod_planning_sample_size_server("planning_sample_size")
-
-  # mod_sampling_household_server("sampling_household")
-
   # DATA ####
-
-  mod_data_master_server("data_master")
 
   mod_data_household_server("data_household")
 
-  mod_data_community_kii_server("data_community_kii")
-
-  mod_data_community_obs_server("data_community_obs")
-
-  mod_data_fsl_kii_server("data_fsl_kii")
-
-  mod_data_wash_kii_server("data_wash_kii")
-
-  mod_data_nut_kii_server("data_nut_kii")
-
-  mod_data_health_kii_server("data_health_kii")
-
-  mod_data_water_obs_server("data_water_obs")
-
-  mod_data_latrine_obs_server("data_latrine_obs")
-
-  mod_data_healthfacility_obs_server("data_healthfacility_obs")
-
-  mod_data_livelihoods_obs_server("data_livelihoods_obs")
-
-  mod_data_nutfacility_obs_server("data_nutfacility_obs")
-
-  # CLEANING LOGS ####
-
-  mod_cleaning_log_master_server("cleaning_log_master")
+  mod_data_validation_server("data_validation")
 
   mod_cleaning_log_main_server("cleaning_log_main")
 
-  mod_cleaning_log_roster_server("cleaning_log_roster")
+  mod_quality_checks_server("quality_checks")
 
-  mod_cleaning_log_health_server("cleaning_log_health")
-
-  mod_cleaning_log_nut_server("cleaning_log_nut")
-
-  mod_cleaning_log_water_server("cleaning_log_water")
-
-  mod_cleaning_log_woman_server("cleaning_log_woman")
-
-  mod_cleaning_log_mortality_server("cleaning_log_mortality")
-
-  mod_cleaning_log_community_kii_server("cleaning_log_community_kii")
-
-  mod_cleaning_log_fsl_kii_server("cleaning_log_fsl_kii")
-
-  mod_cleaning_log_wash_kii_server("cleaning_log_wash_kii")
-
-  mod_cleaning_log_wash_kii_server("cleaning_log_wash_kii")
-
-  mod_cleaning_log_health_kii_server("cleaning_log_health_kii")
-
-  mod_cleaning_log_nut_kii_server("cleaning_log_nut_kii")
-
-  mod_cleaning_log_community_obs_server("cleaning_log_community_obs")
-
-  mod_cleaning_log_health_obs_server("cleaning_log_health_obs")
-
-  mod_cleaning_log_nut_obs_server("cleaning_log_nut_obs")
-
-  mod_cleaning_log_water_obs_server("cleaning_log_water_obs")
-
-  mod_cleaning_log_latrine_obs_server("cleaning_log_latrine_obs")
-
-  mod_cleaning_log_livelihoods_obs_server("cleaning_log_livelihoods_obs")
-
-  mod_cleaning_log_graves_obs_server("cleaning_log_graves_obs")
-
-  # DELETION LOGS ####
-
-  mod_deletion_log_main_server("deletion_log_main")
-
-  mod_deletion_log_roster_server("deletion_log_roster")
-
-  mod_deletion_log_health_server("deletion_log_health")
-
-  mod_deletion_log_nut_server("deletion_log_nut")
-
-  mod_deletion_log_water_server("deletion_log_water")
-
-  mod_deletion_log_woman_server("deletion_log_woman")
-
-  mod_deletion_log_mortality_server("deletion_log_mortality")
-
-  mod_deletion_log_community_kii_server("deletion_log_community_kii")
-
-  mod_deletion_log_fsl_kii_server("deletion_log_fsl_kii")
-
-  mod_deletion_log_wash_kii_server("deletion_log_wash_kii")
-
-  mod_deletion_log_wash_kii_server("deletion_log_wash_kii")
-
-  mod_deletion_log_health_kii_server("deletion_log_health_kii")
-
-  mod_deletion_log_nut_kii_server("deletion_log_nut_kii")
-
-  mod_deletion_log_community_obs_server("deletion_log_community_obs")
-
-  mod_deletion_log_health_obs_server("deletion_log_health_obs")
-
-  mod_deletion_log_nut_obs_server("deletion_log_nut_obs")
-
-  mod_deletion_log_water_obs_server("deletion_log_water_obs")
-
-  mod_deletion_log_latrine_obs_server("deletion_log_latrine_obs")
-
-  mod_deletion_log_livelihoods_obs_server("deletion_log_livelihoods_obs")
-
-  mod_deletion_log_graves_obs_server("deletion_log_graves_obs")
-
-  # DATA ANALYSIS PLAN ####
-
-  mod_dap_quant_server("dap_quant")
-
-  mod_dap_qual_server("dap_qual")
-
-  # MONITORING ####
-
-  mod_monitoring_tracking_server("monitoring_tracking")
-
-  mod_monitoring_spatial_check_server("monitoring_spatial_check")
-
-  # QUALITY ####
-
-  mod_quality_master_server("quality_master")
-
-  mod_quality_general_server("quality_general")
-
-  mod_quality_health_server("quality_health")
-
-  mod_quality_mortality_server("quality_mortality")
-
-  mod_quality_muac_server("quality_muac")
-
-  mod_quality_nut_server("quality_nut")
-
-  mod_quality_wash_server("quality_wash")
-
-  mod_quality_fsl_server("quality_fsl")
-
-  mod_quality_other_server("quality_other")
-
-  # ANALYSIS ####
-
-  mod_analysis_master_server("analysis_master")
-
-  mod_analysis_summary_server("analysis_summary")
-
-  mod_analysis_demographics_server("analysis_demographics")
-
-  mod_analysis_fsl_server("analysis_fsl")
-
-  mod_analysis_health_server("analysis_health")
-
-  mod_analysis_wash_server("analysis_wash")
-
-  mod_analysis_nut_server("analysis_nut")
-
-  mod_analysis_muac_server("analysis_muac")
-
-  mod_analysis_mortality_server("analysis_mortality")
-
-  mod_analysis_other_server("analysis_other")
-
-  mod_analysis_qual_fsl_server("analysis_qual_fsl")
-
-  mod_analysis_qual_health_server("analysis_qual_health")
-
-  mod_analysis_qual_nutrition_server("analysis_qual_nutrition")
-
-  mod_analysis_qual_wash_server("analysis_qual_wash")
-
-  mod_analysis_qual_shelter_other_server("analysis_qual_shelter_other")
-
-  # INTEGRATED ANALYSIS SUMMARY ####
-
-  mod_integrated_analysis_summary_server("integrated_analysis_summary")
+  mod_analysis_dap_server("analysis_dap")
 
   # PROJECT FILE MANAGEMENT ####
 

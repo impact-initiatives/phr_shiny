@@ -1,4 +1,4 @@
-#' analysis_qual_shelter_other UI Function
+﻿#' analysis_qual_shelter_other UI Function
 #'
 #' @description A shiny Module.
 #'
@@ -478,3 +478,4 @@ mod_analysis_qual_shelter_other_server <- function(id) {
 
 ## To be copied in the server
 # mod_analysis_qual_shelter_other_server("analysis_qual_shelter_other_1")
+

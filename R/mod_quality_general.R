@@ -1,4 +1,4 @@
-#' quality_general UI Function
+﻿#' quality_general UI Function
 #'
 #' @description A shiny Module.
 #'
@@ -80,7 +80,7 @@ mod_quality_general_ui <- function(id) {
           )
         ),
         br(),
-        reactable::reactableOutput(ns("table_a_view"))
+        rhandsontable::rHandsontableOutput(ns("table_a_view"))
       ),
 
       # Column 2: Visualization
@@ -248,16 +248,11 @@ mod_quality_general_server <- function(id){
       }
     })
 
-    output$table_a_view <- reactable::renderReactable({
-      reactable::reactable(
-        filtered_data_a(),
-        bordered = TRUE,
-        striped = TRUE,
-        highlight = TRUE,
-        resizable = TRUE,
-        pagination = FALSE,
-        style = list(height = "450px", overflowY = "auto", width = "100%", fontSize = "11px")
-      )
+    output$table_a_view <- rhandsontable::renderRHandsontable({
+      df <- filtered_data_a()
+      if (is.null(df) || nrow(df) == 0) return(NULL)
+      rhandsontable::rhandsontable(df, readOnly = TRUE, height = 450, width = "100%") |>
+        rhandsontable::hot_table(stretchH = "all")
     })
 
     # =====================================================
@@ -626,3 +621,5 @@ mod_quality_general_server <- function(id){
 
 ## To be copied in the server
 # mod_quality_general_server("quality_general_1")
+
+
