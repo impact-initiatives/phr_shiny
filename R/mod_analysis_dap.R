@@ -1,5 +1,35 @@
-#' Data Analysis Plan — master module with per-sector sub-tabs
 #' @noRd
+.dap_sector_defs <- function() list(
+  fsl       = list(id = "dap_fsl",    ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "fsl"),
+                   icon = "cutlery", label = "FSL"),
+  nutrition = list(id = "dap_nut",    ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "nutrition"),
+                   icon = "child", label = "Nutrition"),
+  muac      = list(id = "dap_muac",   ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "muac"),
+                   icon = "child", label = "MUAC"),
+  health    = list(id = "dap_health", ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "health"),
+                   icon = "heartbeat", label = "Health"),
+  wash      = list(id = "dap_wash",   ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "wash"),
+                   icon = "tint", label = "WASH"),
+  mortality = list(id = "dap_mort",   ui = mod_dap_editor_ui,
+                   server = function(id) mod_dap_editor_server(id, sector = "mortality"),
+                   icon = "file-text", label = "Mortality")
+)
+
+#' Data Analysis Plan UI
+#'
+#' @description Master UI with a per-sector sub-tab, each mounting a
+#'   `mod_dap_editor_ui()` instance for that sector's analysis plan. Only
+#'   sectors selected at import get a tab - see `iphra_sector_tabs_ui()`.
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 
 mod_analysis_dap_ui <- function(id) {
   ns <- NS(id)
@@ -29,51 +59,7 @@ mod_analysis_dap_ui <- function(id) {
     fluidRow(
       column(
         width = 12,
-        tabsetPanel(
-          id = ns("sector_tabs"),
-
-          # ── FSL ─────────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("cutlery"), " FSL"),
-            br(),
-            mod_dap_editor_ui(ns("dap_fsl"))
-          ),
-
-          # ── Nutrition ────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("child"), " Nutrition"),
-            br(),
-            mod_dap_editor_ui(ns("dap_nut"))
-          ),
-
-          # ── MUAC ─────────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("child"), " MUAC"),
-            br(),
-            mod_dap_editor_ui(ns("dap_muac"))
-          ),
-
-          # ── Health ───────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("heartbeat"), " Health"),
-            br(),
-            mod_dap_editor_ui(ns("dap_health"))
-          ),
-
-          # ── WASH ─────────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("tint"), " WASH"),
-            br(),
-            mod_dap_editor_ui(ns("dap_wash"))
-          ),
-
-          # ── Mortality ────────────────────────────────────────────────────────
-          tabPanel(
-            tagList(icon("file-text"), " Mortality"),
-            br(),
-            mod_dap_editor_ui(ns("dap_mort"))
-          )
-        )
+        uiOutput(ns("sector_tabs_ui"))
       )
     ),
 
@@ -82,16 +68,29 @@ mod_analysis_dap_ui <- function(id) {
 }
 
 
-#' @noRd
+#' Data Analysis Plan Server
+#'
+#' @description Delegates to a `mod_dap_editor_server()` instance per sector,
+#'   starting only the sub-servers for sectors selected at import - see
+#'   `iphra_sector_dispatch_server()`.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_analysis_dap_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    ns <- session$ns
 
-    mod_dap_editor_server("dap_fsl",    sector = "fsl")
-    mod_dap_editor_server("dap_nut",    sector = "nutrition")
-    mod_dap_editor_server("dap_muac",   sector = "muac")
-    mod_dap_editor_server("dap_health", sector = "health")
-    mod_dap_editor_server("dap_wash",   sector = "wash")
-    mod_dap_editor_server("dap_mort",   sector = "mortality")
+    active_sectors <- reactive({
+      iphra_get_checkbox_status(session)$data$household_data_imported
+      iphra_get_modules(session)$selected_sectors %||% character(0)
+    })
 
+    output$sector_tabs_ui <- renderUI({
+      iphra_sector_tabs_ui(ns, active_sectors(), .dap_sector_defs())
+    })
+
+    iphra_sector_dispatch_server(active_sectors, .dap_sector_defs())
   })
 }

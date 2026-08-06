@@ -13,19 +13,29 @@ if (!file.exists(creds_file)) {
 }
 source(creds_file)
 
-# 2. Bundle local phr source into vendor/ so shinyapps.io doesn't need GitHub
-phr_src <- "../public_health_resources"
+# 2. Bundle phr source into vendor/ so shinyapps.io doesn't need GitHub.
+# Always fetched fresh from the fork's default branch on GitHub (not the
+# local sibling checkout) so deploys can't accidentally ship a stale or
+# uncommitted local copy.
+phr_repo   <- "martivit/public_health_resources"
 vendor_dst <- "vendor/phr"
-if (dir.exists(phr_src)) {
-  message("Copying local phr source to vendor/phr...")
-  if (dir.exists(vendor_dst)) unlink(vendor_dst, recursive = TRUE)
-  dir.create(vendor_dst, recursive = TRUE, showWarnings = FALSE)
-  files_to_copy <- list.files(phr_src, full.names = TRUE)
-  file.copy(from = files_to_copy, to = vendor_dst, recursive = TRUE)
-  message("Done.")
+if (dir.exists(vendor_dst)) unlink(vendor_dst, recursive = TRUE)
+dir.create("vendor", showWarnings = FALSE)
+
+message("Cloning latest ", phr_repo, " from GitHub into vendor/phr...")
+clone_url <- if (nzchar(Sys.getenv("GITHUB_PAT", unset = ""))) {
+  sprintf("https://%s@github.com/%s.git", Sys.getenv("GITHUB_PAT"), phr_repo)
+} else if (exists("GITHUB_PAT")) {
+  sprintf("https://%s@github.com/%s.git", GITHUB_PAT, phr_repo)
 } else {
-  warning("../public_health_resources not found — phr will be installed from GitHub during deployment.")
+  sprintf("https://github.com/%s.git", phr_repo)
 }
+status <- system2("git", c("clone", "--depth", "1", shQuote(clone_url), shQuote(vendor_dst)))
+if (status != 0 || !dir.exists(vendor_dst)) {
+  stop("Failed to clone ", phr_repo, " from GitHub — check GITHUB_PAT / network access.")
+}
+unlink(file.path(vendor_dst, ".git"), recursive = TRUE)
+message("Done.")
 
 # 3. Register shinyapps.io account
 rsconnect::setAccountInfo(

@@ -1,11 +1,15 @@
-#' quality_muac UI Function
+#' MUAC/Nutrition Quality Checks UI
 #'
-#' MUAC quality checks use the NutritionIndividualData analytics (type="nutrition"),
-#' which includes the anthropometry quality schema covering MUAC, WHZ, WAZ, HAZ.
-#' If only MUAC data was collected (no IYCF), the IYCF-specific checks will simply
-#' return empty results.
+#' @description UI for running and reviewing MUAC/anthropometry quality-check
+#'   analytics. Uses the `NutritionIndividualData` analytics (type="nutrition"),
+#'   which includes the anthropometry quality schema covering MUAC, WHZ, WAZ,
+#'   HAZ. If only MUAC data was collected (no IYCF), the IYCF-specific checks
+#'   simply return empty results.
 #'
-#' @noRd
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_quality_muac_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -111,26 +115,20 @@ mod_quality_muac_ui <- function(id) {
 }
 
 
-#' quality_muac Server Functions
-#' @noRd
+#' MUAC/Nutrition Quality Checks Server
+#'
+#' @description Runs MUAC/anthropometry analytics/quality checks against the
+#'   standardized household data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_quality_muac_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(ui = "", type = "default", ...) {
-        if (identical(type, "error")) old_fn(ui, type = type, ...)
-        invisible(NULL)
-      }, envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
-    }
+    iphra_register_progress("quality", "muac_quality_complete", session)
 
     muac_analytics_obj <- reactiveVal(NULL)
 
@@ -234,17 +232,20 @@ mod_quality_muac_server <- function(id) {
 
         result <- iphra_try_step({
           quality_state$message <- paste0("Generating MUAC/Nutrition analytics from '", stage, "' data...")
-          muac_an <- with_silent_notify(nut_obj$generate_data_analytics(stage = stage, type = "nutrition"))
+          muac_an <- iphra_with_silent_notify(session,
+            nut_obj$generate_data_analytics(stage = stage, type = "nutrition"),
+            keep_errors = TRUE
+          )
           iphra_assert(!is.null(muac_an), "generate_data_analytics() returned NULL.")
 
           quality_state$message <- "Step 1/3: run_analysis()..."
-          with_silent_notify(muac_an$run_analysis())
+          iphra_with_silent_notify(session, muac_an$run_analysis(), keep_errors = TRUE)
 
           quality_state$message <- "Step 2/3: run_quality_checks()..."
-          with_silent_notify(muac_an$run_quality_checks())
+          iphra_with_silent_notify(session, muac_an$run_quality_checks(), keep_errors = TRUE)
 
           quality_state$message <- "Step 3/3: run_outputs()..."
-          with_silent_notify(muac_an$run_outputs())
+          iphra_with_silent_notify(session, muac_an$run_outputs(), keep_errors = TRUE)
 
           quality_state$score     <- tryCatch(muac_an$overall_score / 100, error = function(e) NA_real_)
           quality_state$generated <- TRUE

@@ -72,6 +72,7 @@ mod_analysis_master_server <- function(id){
 
     # ---- Disable / enable weights button based on radio selection ----
     observe({
+      req(input$weight_option)
       if (input$weight_option == "Unweighted") {
         shinyjs::disable("generate_weights")
       } else {
@@ -95,24 +96,10 @@ mod_analysis_master_server <- function(id){
       }
     })
 
-     # Reactive expression to get current status
+    # Reactive expression to get current status - reflects whatever flags
+    # have actually been registered (see iphra_register_progress()).
     analysis_status <- shiny::reactive({
-      # Access checkbox status to create reactive dependency
-      checkbox_status <- iphra_get_checkbox_status(session)
-      analysis <- checkbox_status$analysis
-
-      # Create status list from reactive values
-      list(
-        demographics_analysis_complete = isTRUE(analysis$demographics_analysis_complete),
-        nutrition_analysis_complete = isTRUE(analysis$nutrition_analysis_complete),
-        muac_analysis_complete = isTRUE(analysis$muac_analysis_complete),
-        mortality_analysis_complete = isTRUE(analysis$mortality_analysis_complete),
-        health_analysis_complete = isTRUE(analysis$health_analysis_complete),
-        fsl_analysis_complete = isTRUE(analysis$fsl_analysis_complete),
-        wash_analysis_complete = isTRUE(analysis$wash_analysis_complete),
-        other_analysis_complete = isTRUE(analysis$other_analysis_complete),
-        summary_analysis_complete = isTRUE(analysis$summary_analysis_complete)
-      )
+      iphra_get_checkbox_category("analysis", session)
     })
 
     # Render the status table

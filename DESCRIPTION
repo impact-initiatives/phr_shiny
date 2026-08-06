@@ -1,33 +1,42 @@
-Package: iphRa
-Title: Integrated Public Health Risk Assessment Application
+Package: phrshiny
+Title: Public Health R Toolkit
 Version: 0.0.0.9000
-Authors@R: 
+Authors@R:
     person(given = "Saeed",
            family = "Rahman",
            role = c("aut", "cre"),
            email = "saeed.rahman@reach-initiative.org")
-Description: A Shiny application for conducting Integrated Public Health Risk 
-    Assessments (IPHRA). Provides tools for survey design, data collection 
-    monitoring, quality assurance, data cleaning, analysis, and reporting for 
-    multi-sectoral humanitarian health assessments covering food security, 
-    WASH, health, nutrition, and mortality.
+Description: A Shiny-based toolkit of reusable modules for public health
+    survey design, data collection monitoring, quality assurance, data
+    cleaning, and analysis. Currently powers the Integrated Public Health
+    Risk Assessment (IPHRA) application for multi-sectoral humanitarian
+    health assessments covering food security, WASH, health, nutrition,
+    and mortality, with components intended for reuse across future
+    public health applications.
 License: CC BY 4.0
+Depends:
+    phrutils
 Imports:
     config,
     dplyr,
+    DT,
     ggplot2,
     golem,
     jsonlite,
+    phr,
     pkgload,
     R6,
+    reactable,
     readxl,
     rhandsontable,
     shiny,
+    shinyjs,
     sortable,
     tools,
     zip
 Remotes:
-    martivit/public_health_resources
+    martivit/public_health_resources,
+    impact-initiatives/phrutils
 Encoding: UTF-8
 LazyData: true
 RoxygenNote: 7.3.3

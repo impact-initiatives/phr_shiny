@@ -12,7 +12,8 @@ iphra_set_checkbox_status(
 )
 }
 \arguments{
-\item{category}{Character string: "data", "cleaning", "quality", "analysis", or "tools".}
+\item{category}{Character string identifying the category (e.g. "data",
+"cleaning", "quality" - any name a module chooses).}
 
 \item{key}{Character string identifying the specific checkbox.}
 
@@ -24,5 +25,8 @@ iphra_set_checkbox_status(
 Invisibly returns the new value.
 }
 \description{
-Set the status of a specific checkbox in the session state.
+Set the status of a specific checkbox in the session state. The category
+is created automatically if it doesn't exist yet - prefer
+`iphra_register_progress()` at module init time so flags default to
+`FALSE` up front, but this will not silently drop the write either way.
 }

@@ -109,7 +109,7 @@ IPHRASession <- R6::R6Class(
       private$.state <- list()
       private$.metadata <- list(
         app_version = tryCatch(
-          as.character(utils::packageVersion("iphRa")),
+          as.character(utils::packageVersion("phrshiny")),
           error = function(e) "0.0.0.9000"
         ),
         r_version = R.version.string
@@ -585,14 +585,7 @@ iphra_init_session <- function(session = shiny::getDefaultReactiveDomain(),
     )
 
     #----------------------------------------------------------
-    # 5. Module-level runtime objects (transient)
-    #----------------------------------------------------------
-    # Store module-specific R6 objects or state here.
-    # These are reinitialized on startup or after loading a project.
-    session$userData$modules <- list()
-
-    #----------------------------------------------------------
-    # 6. UI / Interaction state (transient)
+    # 5. UI / Interaction state (transient)
     #----------------------------------------------------------
     session$userData$ui <- shiny::reactiveValues(
       active_tab = "home",
@@ -601,7 +594,7 @@ iphra_init_session <- function(session = shiny::getDefaultReactiveDomain(),
     )
 
     #----------------------------------------------------------
-    # 7. Runtime flags and status (transient)
+    # 6. Runtime flags and status (transient)
     #----------------------------------------------------------
     session$userData$flags <- shiny::reactiveValues(
       is_busy = FALSE,
@@ -611,7 +604,7 @@ iphra_init_session <- function(session = shiny::getDefaultReactiveDomain(),
     )
 
     #----------------------------------------------------------
-    # 8. Temporary objects and caches (never serialized)
+    # 7. Temporary objects and caches (never serialized)
     #----------------------------------------------------------
     session$userData$temp <- shiny::reactiveValues(
       cache = list(),
@@ -620,87 +613,15 @@ iphra_init_session <- function(session = shiny::getDefaultReactiveDomain(),
     )
 
     #----------------------------------------------------------
-    # 9. Checkbox Status for step completion tracking
+    # 8. Checkbox Status for step completion tracking (reactive; snapshot
+    #    into IPHRASession via iphra_snapshot_checkbox_status() at save time)
     #----------------------------------------------------------
-    # This structure tracks the completion status of various
-    # steps across different modules. The _master modules will
-    # read from these values to display status tables.
-    session$userData$checkbox_status <- shiny::reactiveValues(
-      # Data Import/Processing Status
-      data = shiny::reactiveValues(
-        household_data_imported = FALSE,
-        roster_data_imported = FALSE,
-        mortality_data_imported = FALSE,
-        nutrition_data_imported = FALSE,
-        woman_data_imported = FALSE,
-        health_data_imported = FALSE,
-        water_data_imported = FALSE,
-        fsl_kii_data_imported = FALSE,
-        health_kii_data_imported = FALSE,
-        nut_kii_data_imported = FALSE,
-        wash_kii_data_imported = FALSE,
-        community_kii_data_imported = FALSE,
-        community_obs_data_imported = FALSE,
-        healthfacility_obs_data_imported = FALSE,
-        nutfacility_obs_data_imported = FALSE,
-        water_obs_data_imported = FALSE,
-        latrine_obs_data_imported = FALSE,
-        livelihoods_obs_data_imported = FALSE
-      ),
-      # Data Cleaning Status
-      cleaning = shiny::reactiveValues(
-        main_cleaning_complete = FALSE,
-        roster_cleaning_complete = FALSE,
-        mortality_cleaning_complete = FALSE,
-        nutrition_cleaning_complete = FALSE,
-        woman_cleaning_complete = FALSE,
-        health_cleaning_complete = FALSE,
-        water_cleaning_complete = FALSE,
-        fsl_kii_cleaning_complete = FALSE,
-        health_kii_cleaning_complete = FALSE,
-        nut_kii_cleaning_complete = FALSE,
-        wash_kii_cleaning_complete = FALSE,
-        community_kii_cleaning_complete = FALSE,
-        community_obs_cleaning_complete = FALSE,
-        healthfacility_obs_cleaning_complete = FALSE,
-        nutfacility_obs_cleaning_complete = FALSE,
-        water_obs_cleaning_complete = FALSE,
-        latrine_obs_cleaning_complete = FALSE,
-        livelihoods_obs_cleaning_complete = FALSE,
-        graves_obs_cleaning_complete = FALSE
-      ),
-      # Data Quality Status
-      quality = shiny::reactiveValues(
-        general_quality_complete = FALSE,
-        nutrition_quality_complete = FALSE,
-        muac_quality_complete = FALSE,
-        mortality_quality_complete = FALSE,
-        health_quality_complete = FALSE,
-        fsl_quality_complete = FALSE,
-        wash_quality_complete = FALSE,
-        other_quality_complete = FALSE
-      ),
-      # Analysis Status
-      analysis = shiny::reactiveValues(
-        demographics_analysis_complete = FALSE,
-        nutrition_analysis_complete = FALSE,
-        muac_analysis_complete = FALSE,
-        mortality_analysis_complete = FALSE,
-        health_analysis_complete = FALSE,
-        fsl_analysis_complete = FALSE,
-        wash_analysis_complete = FALSE,
-        other_analysis_complete = FALSE,
-        summary_analysis_complete = FALSE
-      ),
-      # Tools/DAP Status
-      tools = shiny::reactiveValues(
-        household_tools_complete = FALSE,
-        community_tools_complete = FALSE,
-        fsl_tools_complete = FALSE,
-        health_tools_complete = FALSE,
-        wash_tools_complete = FALSE
-      )
-    )
+    # This structure tracks the completion status of various steps across
+    # different modules. It starts empty - each module registers its own
+    # categories/flags via iphra_register_progress() at its own server init,
+    # so this file doesn't need to know what flags any given app's modules
+    # track. The _master dashboards read whatever's been registered.
+    session$userData$checkbox_status <- shiny::reactiveValues()
     iphra_message("Session initialized successfully.")
   }
 
@@ -734,8 +655,9 @@ iphra_get_session <- function(session = shiny::getDefaultReactiveDomain()) {
 
 #' @title Get Checkbox Status
 #' @description
-#' Get the checkbox status reactiveValues object for tracking step completion.
-#' Contains nested structures for: data, cleaning, quality, analysis, tools.
+#' Get the checkbox status reactiveValues object for tracking step
+#' completion. Starts empty - categories/flags appear as modules register
+#' them via `iphra_register_progress()`/`iphra_set_checkbox_status()`.
 #'
 #' @param session Shiny session object.
 #' @return The checkbox_status reactiveValues object.
@@ -747,11 +669,72 @@ iphra_get_checkbox_status <- function(session = shiny::getDefaultReactiveDomain(
   session$userData$checkbox_status
 }
 
+#' @title Get Checkbox Category As Plain List
+#' @description
+#' Returns all currently-registered flags in a `checkbox_status` category as
+#' a plain (non-reactive) named list of logicals, establishing a reactive
+#' dependency on all of them when called from within a reactive context.
+#' Used by the `_master` dashboards so they display whatever's actually been
+#' registered (see `iphra_register_progress()`) instead of a hardcoded key
+#' list - the dashboard stays generic, the owning modules stay specific.
+#'
+#' @param category Character string identifying the category.
+#' @param session Shiny session object.
+#' @return Named list of logicals; empty list if the category has no
+#'   registered flags yet.
+#' @export
+iphra_get_checkbox_category <- function(category, session = shiny::getDefaultReactiveDomain()) {
+  checkbox_status <- iphra_get_checkbox_status(session)
+  if (is.null(checkbox_status[[category]])) {
+    return(list())
+  }
+  lapply(shiny::reactiveValuesToList(checkbox_status[[category]]), isTRUE)
+}
+
+#' @title Register Progress Flags
+#' @description
+#' Declares a category of progress flags a module owns, defaulting each to
+#' `FALSE` the first time it's seen. Safe to call every time a module's
+#' server runs (e.g. on tab revisit) - flags that already exist (with real
+#' progress recorded) are never reset. This is what keeps `checkbox_status`
+#' generic: modules register whatever flags are meaningful to them, instead
+#' of every category/key being hardcoded centrally in `iphra_init_session()`.
+#'
+#' @param category Character string identifying the category (e.g. "data",
+#'   "cleaning", "quality" - any name a module chooses).
+#' @param flags Character vector of flag names to register under `category`.
+#' @param session Shiny session object.
+#' @return Invisibly returns `NULL`.
+#' @export
+iphra_register_progress <- function(category, flags,
+                                     session = shiny::getDefaultReactiveDomain()) {
+  checkbox_status <- iphra_get_checkbox_status(session)
+  # Called at module init time, typically outside any reactive/observer
+  # context - isolate() so reading/writing reactiveValues here doesn't
+  # require the caller to wrap it themselves.
+  shiny::isolate({
+    if (is.null(checkbox_status[[category]])) {
+      checkbox_status[[category]] <- shiny::reactiveValues()
+    }
+    existing <- names(shiny::reactiveValuesToList(checkbox_status[[category]]))
+    for (flag in flags) {
+      if (!(flag %in% existing)) {
+        checkbox_status[[category]][[flag]] <- FALSE
+      }
+    }
+  })
+  invisible(NULL)
+}
+
 #' @title Set Checkbox Status
 #' @description
-#' Set the status of a specific checkbox in the session state.
+#' Set the status of a specific checkbox in the session state. The category
+#' is created automatically if it doesn't exist yet - prefer
+#' `iphra_register_progress()` at module init time so flags default to
+#' `FALSE` up front, but this will not silently drop the write either way.
 #'
-#' @param category Character string: "data", "cleaning", "quality", "analysis", or "tools".
+#' @param category Character string identifying the category (e.g. "data",
+#'   "cleaning", "quality" - any name a module chooses).
 #' @param key Character string identifying the specific checkbox.
 #' @param value Logical value indicating the checkbox status.
 #' @param session Shiny session object.
@@ -760,9 +743,13 @@ iphra_get_checkbox_status <- function(session = shiny::getDefaultReactiveDomain(
 iphra_set_checkbox_status <- function(category, key, value,
                                        session = shiny::getDefaultReactiveDomain()) {
   checkbox_status <- iphra_get_checkbox_status(session)
-  if (!is.null(checkbox_status[[category]])) {
-    checkbox_status[[category]][[key]] <- value
-  }
+  # isolate() so this is safe to call outside a reactive/observer context too.
+  shiny::isolate({
+    if (is.null(checkbox_status[[category]])) {
+      checkbox_status[[category]] <- shiny::reactiveValues()
+    }
+  })
+  checkbox_status[[category]][[key]] <- value
   invisible(value)
 }
 
@@ -770,7 +757,8 @@ iphra_set_checkbox_status <- function(category, key, value,
 #' @description
 #' Get the status of a specific checkbox from the session state.
 #'
-#' @param category Character string: "data", "cleaning", "quality", "analysis", or "tools".
+#' @param category Character string identifying the category (e.g. "data",
+#'   "cleaning", "quality" - any name a module chooses).
 #' @param key Character string identifying the specific checkbox.
 #' @param session Shiny session object.
 #' @return Logical value indicating the checkbox status, or FALSE if not found.
@@ -782,6 +770,54 @@ iphra_get_single_checkbox_status <- function(category, key,
     return(checkbox_status[[category]][[key]])
   }
   FALSE
+}
+
+#' @title Snapshot Checkbox Status
+#' @description
+#' Copies the live `checkbox_status` reactiveValues tree into a plain
+#' (non-reactive) nested list and stores it in the `IPHRASession` object's
+#' `"checkbox_status"` state bucket, so it round-trips through
+#' `save_project()`. Call this immediately before `save_project()`.
+#'
+#' @param session Shiny session object.
+#' @return Invisibly returns the plain snapshot list.
+#' @export
+iphra_snapshot_checkbox_status <- function(session = shiny::getDefaultReactiveDomain()) {
+  checkbox_status <- iphra_get_checkbox_status(session)
+  snapshot <- lapply(shiny::isolate(shiny::reactiveValuesToList(checkbox_status)),
+                      function(category) shiny::isolate(shiny::reactiveValuesToList(category)))
+  session$userData$iphra_session$set("checkbox_status", "snapshot", snapshot)
+  invisible(snapshot)
+}
+
+#' @title Restore Checkbox Status
+#' @description
+#' Writes a snapshot previously stored by `iphra_snapshot_checkbox_status()`
+#' (typically just loaded via `load_project()`) back into the live
+#' `checkbox_status` reactiveValues tree, so the Progress Dashboard updates
+#' immediately. Call this immediately after `load_project()`.
+#'
+#' @param session Shiny session object.
+#' @return Invisibly returns `TRUE` if a snapshot was found and restored,
+#'   `FALSE` otherwise.
+#' @export
+iphra_restore_checkbox_status <- function(session = shiny::getDefaultReactiveDomain()) {
+  snapshot <- session$userData$iphra_session$get("checkbox_status", "snapshot")
+  if (is.null(snapshot)) {
+    return(invisible(FALSE))
+  }
+  checkbox_status <- iphra_get_checkbox_status(session)
+  for (category in names(snapshot)) {
+    # Auto-vivify: the category may not have been registered yet on this
+    # (freshly initialized) session - restoring should still work.
+    if (is.null(checkbox_status[[category]])) {
+      checkbox_status[[category]] <- shiny::reactiveValues()
+    }
+    for (key in names(snapshot[[category]])) {
+      checkbox_status[[category]][[key]] <- snapshot[[category]][[key]]
+    }
+  }
+  invisible(TRUE)
 }
 
 #' @title Get Status Icon
@@ -930,27 +966,31 @@ iphra_get_project <- function(session = shiny::getDefaultReactiveDomain()) {
 #' @title Get Module Objects
 #' @description
 #' Get the modules list for storing module-specific R6 or reactive objects.
-#' Use this to register and retrieve module instances.
+#' Backed by the `IPHRASession` object's `"modules"` state bucket, so
+#' anything stored here round-trips through `save_project()`/`load_project()`.
+#' Use `iphra_set_module()` to register/update an entry - the list returned
+#' here is a snapshot, not a live reference.
 #'
 #' @param session Shiny session object.
 #' @return The modules list.
 #' @export
 #' @examples
 #' \dontrun{
-#' modules <- iphra_get_modules(session)
-#' modules$sample <- SampleModule$new()
-#' sample_mod <- modules$sample
+#' iphra_set_module("sample", SampleModule$new(), session)
+#' sample_mod <- iphra_get_modules(session)$sample
 #' }
 iphra_get_modules <- function(session = shiny::getDefaultReactiveDomain()) {
-  if (is.null(session$userData$modules)) {
+  if (is.null(session$userData$session_id)) {
     iphra_init_session(session)
   }
-  session$userData$modules
+  session$userData$iphra_session$get_module_state("modules")
 }
 
 #' @title Set Module Object
 #' @description
 #' Register a module-specific object (R6, reactive, etc.) in the session.
+#' Stored in the `IPHRASession` object's `"modules"` state bucket, so it
+#' round-trips through `save_project()`/`load_project()`.
 #'
 #' @param module_name Character string identifying the module.
 #' @param module_object The module object to store.
@@ -959,10 +999,10 @@ iphra_get_modules <- function(session = shiny::getDefaultReactiveDomain()) {
 #' @export
 iphra_set_module <- function(module_name, module_object,
                               session = shiny::getDefaultReactiveDomain()) {
-  if (is.null(session$userData$modules)) {
+  if (is.null(session$userData$session_id)) {
     iphra_init_session(session)
   }
-  session$userData$modules[[module_name]] <- module_object
+  session$userData$iphra_session$set("modules", module_name, module_object)
   invisible(module_object)
 }
 
@@ -1123,4 +1163,55 @@ iphra_reset_livelihoods_mapping <- function(session = shiny::getDefaultReactiveD
   default_mapping <- iphra_default_livelihoods_mapping()
   iphra_set_livelihoods_mapping(default_mapping, session)
   default_mapping
+}
+
+#' Resolve the root ShinySession behind a (possibly namespaced) session proxy
+#'
+#' Inside a `moduleServer()`, `session` is a `session_proxy` that namespaces
+#' inputs/outputs but forwards everything else to the real session it wraps.
+#' This walks that chain to find the underlying session object.
+#'
+#' @param session A Shiny session or session proxy.
+#' @param depth Maximum proxy layers to walk through, to guard against a
+#'   malformed chain.
+#' @return The root session object (not a `session_proxy`).
+#' @noRd
+iphra_root_session <- function(session, depth = 20) {
+  if (!inherits(session, "session_proxy")) return(session)
+  if (depth <= 0) stop("Could not resolve root ShinySession from proxy chain.")
+  iphra_root_session(.subset2(session, "parent"), depth - 1)
+}
+
+#' @title Run Code With This Session's Notifications Silenced
+#' @description
+#' Suppresses `shiny::showNotification()` calls raised while `expr` runs -
+#' including ones triggered inside third-party code (e.g. `phr` R6 methods)
+#' that call `showNotification()` internally - by temporarily overriding the
+#' current session's own `sendNotification` method. Because the override is
+#' applied to this one session object (not the shared `shiny` namespace), it
+#' cannot suppress or interfere with notifications in any other concurrent
+#' session.
+#'
+#' @param session The Shiny session (as passed into `moduleServer()`).
+#' @param expr Code to run with notifications suppressed.
+#' @param keep_errors If `TRUE`, notifications of type `"error"` still get
+#'   through; everything else (default/message/warning) is suppressed. If
+#'   `FALSE` (the default), all notifications are suppressed.
+#' @return The value of `expr`.
+#' @export
+iphra_with_silent_notify <- function(session, expr, keep_errors = FALSE) {
+  root <- iphra_root_session(session)
+  old_fn <- root$sendNotification
+  unlockBinding("sendNotification", root)
+  assign("sendNotification", function(type, message) {
+    if (isTRUE(keep_errors) && identical(message$type, "error")) {
+      return(old_fn(type, message))
+    }
+    invisible(NULL)
+  }, envir = root)
+  on.exit({
+    assign("sendNotification", old_fn, envir = root)
+    lockBinding("sendNotification", root)
+  }, add = TRUE)
+  force(expr)
 }

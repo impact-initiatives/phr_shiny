@@ -10,7 +10,7 @@ iphra_load_translations <- function() {
 
   # Try to load from installed package location first, then development location
   i18n_paths <- c(
-    system.file("app/www/i18n", package = "iphRa"),
+    system.file("app/www/i18n", package = "phrshiny"),
     file.path(getwd(), "inst/app/www/i18n")
   )
 
@@ -63,9 +63,6 @@ iphra_load_translations <- function() {
 # Load translations at package load time
 iphra_translations <- iphra_load_translations()
 
-# Placeholder for current language (can later live in session$userData)
-iphra_current_lang <- "en"
-
 # ---- Safe Translation Lookup ----
 #' Get translated text for a given key
 #'
@@ -73,29 +70,22 @@ iphra_current_lang <- "en"
 #'   which will be converted to a key format, or a pre-defined key from the
 #'   translation files.
 #' @param lang Optional language code (e.g., "en", "fr"). If NULL, attempts to
-#'   get from session or falls back to iphra_current_lang.
+#'   read `session$userData$settings$language`, falling back to "en".
 #' @param default Optional default value if key is not found.
 #' @param session Shiny session object for reactive language selection.
 #' @return The translated text string.
 #' @noRd
 iphra_txt <- function(key, lang = NULL, default = NULL, session = shiny::getDefaultReactiveDomain()) {
-  # [FUTURE] When language reactivity is connected, use session$userData$lang()
-  # If no reactive session available, fallback to iphra_current_lang or "en"
-
-  if (is.null(lang)) {
-    if (!is.null(session) && !is.null(session$userData$lang)) {
-      # Safe reactive access - only works once session$userData$lang is defined
-      lang <- tryCatch(session$userData$lang(), error = function(e) NULL)
-    }
+  # Resolve the current language from this session's own settings
+  # (session$userData$settings$language, see utils_session.R) rather than
+  # any shared/global state, so each user's language selection stays isolated.
+  if (is.null(lang) && !is.null(session)) {
+    lang <- tryCatch(iphra_get_settings(session)$language, error = function(e) NULL)
   }
 
   # Fallback chain
   if (is.null(lang) || !lang %in% names(iphra_translations)) {
-    if (exists("iphra_current_lang", envir = .GlobalEnv)) {
-      lang <- get("iphra_current_lang", envir = .GlobalEnv)
-    } else {
-      lang <- "en"
-    }
+    lang <- "en"
   }
 
   # Convert text to key format if it's a full text string

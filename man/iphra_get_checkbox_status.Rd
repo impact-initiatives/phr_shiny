@@ -13,6 +13,7 @@ iphra_get_checkbox_status(session = shiny::getDefaultReactiveDomain())
 The checkbox_status reactiveValues object.
 }
 \description{
-Get the checkbox status reactiveValues object for tracking step completion.
-Contains nested structures for: data, cleaning, quality, analysis, tools.
+Get the checkbox status reactiveValues object for tracking step
+completion. Starts empty - categories/flags appear as modules register
+them via `iphra_register_progress()`/`iphra_set_checkbox_status()`.
 }

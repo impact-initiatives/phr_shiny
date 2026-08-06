@@ -42,23 +42,10 @@ mod_quality_master_server <- function(id){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
 
-     # Reactive expression to get current status
+    # Reactive expression to get current status - reflects whatever flags
+    # have actually been registered (see iphra_register_progress()).
     quality_status <- shiny::reactive({
-      # Access checkbox status to create reactive dependency
-      checkbox_status <- iphra_get_checkbox_status(session)
-      quality <- checkbox_status$quality
-
-      # Create status list from reactive values
-      list(
-        general_quality_complete = isTRUE(quality$general_quality_complete),
-        nutrition_quality_complete = isTRUE(quality$nutrition_quality_complete),
-        muac_quality_complete = isTRUE(quality$muac_quality_complete),
-        mortality_quality_complete = isTRUE(quality$mortality_quality_complete),
-        health_quality_complete = isTRUE(quality$health_quality_complete),
-        fsl_quality_complete = isTRUE(quality$fsl_quality_complete),
-        wash_quality_complete = isTRUE(quality$wash_quality_complete),
-        other_quality_complete = isTRUE(quality$other_quality_complete)
-      )
+      iphra_get_checkbox_category("quality", session)
     })
 
     # Render the status table

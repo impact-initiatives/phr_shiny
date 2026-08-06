@@ -1,6 +1,11 @@
-#' data_validation UI Function
-#' @param id Internal parameter for {shiny}.
-#' @noRd
+#' Data Validation UI
+#'
+#' @description UI for validating and standardizing imported household data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_data_validation_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -194,11 +199,20 @@ mod_data_validation_ui <- function(id) {
 }
 
 
-#' data_validation Server Function
-#' @noRd
+#' Data Validation Server
+#'
+#' @description Runs validation/standardization steps against the imported
+#'   household data and updates checkbox/status state accordingly.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_data_validation_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+
+    iphra_register_progress("data", "validation_complete", session)
 
     # ── Local state ───────────────────────────────────────────────────────────
     val <- reactiveValues(
@@ -210,18 +224,6 @@ mod_data_validation_server <- function(id) {
 
     # ── Helpers ───────────────────────────────────────────────────────────────
     hh <- reactive({ iphra_get_modules(session)$household_data })
-
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(...) invisible(NULL), envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
-    }
 
     # ── No data guard ─────────────────────────────────────────────────────────
     output$no_data_msg <- renderUI({

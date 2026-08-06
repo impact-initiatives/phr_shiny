@@ -11,7 +11,8 @@ iphra_get_single_checkbox_status(
 )
 }
 \arguments{
-\item{category}{Character string: "data", "cleaning", "quality", "analysis", or "tools".}
+\item{category}{Character string identifying the category (e.g. "data",
+"cleaning", "quality" - any name a module chooses).}
 
 \item{key}{Character string identifying the specific checkbox.}
 

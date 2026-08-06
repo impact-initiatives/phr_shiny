@@ -4,11 +4,7 @@ library(dplyr)
 library(ggplot2)
 library(phr)
 
-options(shiny.maxRequestSize = 200 * 1024^2)  # 200 MB
-
 reference_objectives <- readxl::read_xlsx("resources/reference.xlsx", sheet = "objectives")
-
-
 
 #' Run the Shiny Application
 #'
@@ -26,6 +22,11 @@ run_app <- function(
   uiPattern = "/",
   ...
 ) {
+  # Set at call time, not file top-level: top-level code in a package's R/
+  # files only runs once, when the package is *built*, not every time a
+  # user calls library(phrshiny) - see docs/EXPORT_READINESS_CHECKLIST.md.
+  base::options(shiny.maxRequestSize = 200 * 1024^2)  # 200 MB
+
   with_golem_options(
     app = shinyApp(
       ui = app_ui,

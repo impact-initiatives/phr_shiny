@@ -338,6 +338,150 @@ test_that("save_project adds .rds extension if missing", {
 })
 
 # ────────────────────────────────────────────────────────────────────────────────
+# Module & Checkbox Status Round-Trip Tests (through a Shiny session)
+# ────────────────────────────────────────────────────────────────────────────────
+
+test_that("iphra_get_modules/iphra_set_module round-trip through save_project/load_project", {
+  session_a <- shiny::MockShinySession$new()
+  iphra_init_session(session_a)
+
+  iphra_set_module("household_data", list(rows = 42, sector = "fsl"), session_a)
+  iphra_set_module("dap_schema_fsl", data.frame(indicator = "x", calc = "prop"), session_a)
+
+  temp_file <- tempfile(fileext = ".rds")
+  on.exit(unlink(temp_file))
+  session_a$userData$iphra_session$save_project(temp_file)
+
+  session_b <- shiny::MockShinySession$new()
+  iphra_init_session(session_b)
+  session_b$userData$iphra_session$load_project(temp_file)
+
+  restored <- iphra_get_modules(session_b)
+  expect_equal(restored$household_data, list(rows = 42, sector = "fsl"))
+  expect_equal(restored$dap_schema_fsl, data.frame(indicator = "x", calc = "prop"))
+})
+
+test_that("iphra_snapshot_checkbox_status/iphra_restore_checkbox_status round-trip", {
+  session_a <- shiny::MockShinySession$new()
+  iphra_init_session(session_a)
+  shiny::isolate({
+    iphra_set_checkbox_status("data", "household_data_imported", TRUE, session_a)
+    iphra_set_checkbox_status("quality", "fsl_quality_complete", TRUE, session_a)
+  })
+
+  temp_file <- tempfile(fileext = ".rds")
+  on.exit(unlink(temp_file))
+  shiny::isolate(iphra_snapshot_checkbox_status(session_a))
+  session_a$userData$iphra_session$save_project(temp_file)
+
+  session_b <- shiny::MockShinySession$new()
+  iphra_init_session(session_b)
+  # Sanity check: freshly initialized session starts FALSE
+  expect_false(shiny::isolate(iphra_get_single_checkbox_status("data", "household_data_imported", session_b)))
+
+  session_b$userData$iphra_session$load_project(temp_file)
+  shiny::isolate(iphra_restore_checkbox_status(session_b))
+
+  expect_true(shiny::isolate(iphra_get_single_checkbox_status("data", "household_data_imported", session_b)))
+  expect_true(shiny::isolate(iphra_get_single_checkbox_status("quality", "fsl_quality_complete", session_b)))
+  # Untouched keys should remain at their default
+  expect_false(shiny::isolate(iphra_get_single_checkbox_status("cleaning", "main_cleaning_complete", session_b)))
+})
+
+test_that("iphra_restore_checkbox_status is a no-op when no snapshot was saved", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  result <- shiny::isolate(iphra_restore_checkbox_status(session))
+  expect_false(result)
+})
+
+# ────────────────────────────────────────────────────────────────────────────────
+# Session-State Genericization Tests (checkbox_status is no longer hardcoded)
+# ────────────────────────────────────────────────────────────────────────────────
+
+test_that("iphra_register_progress auto-vivifies a brand-new category, defaulting to FALSE", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  # A category no built-in module has ever used - proves genuine dynamism,
+  # not just the 3 categories that happened to exist before genericization.
+  shiny::isolate(iphra_register_progress("kii_processing", c("fsl_kii_imported", "fsl_kii_cleaned"), session))
+
+  expect_false(shiny::isolate(iphra_get_single_checkbox_status("kii_processing", "fsl_kii_imported", session)))
+  expect_false(shiny::isolate(iphra_get_single_checkbox_status("kii_processing", "fsl_kii_cleaned", session)))
+})
+
+test_that("iphra_register_progress never clobbers an already-set flag on re-registration", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  shiny::isolate({
+    iphra_register_progress("data", "household_data_imported", session)
+    iphra_set_checkbox_status("data", "household_data_imported", TRUE, session)
+    # Simulate the module's server running again (e.g. tab revisit)
+    iphra_register_progress("data", "household_data_imported", session)
+  })
+
+  expect_true(shiny::isolate(iphra_get_single_checkbox_status("data", "household_data_imported", session)))
+})
+
+test_that("iphra_set_checkbox_status works for a category that was never pre-registered", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  # Before the auto-vivify fix, this silently did nothing because the
+  # category didn't exist in the hardcoded init tree.
+  shiny::isolate(iphra_set_checkbox_status("brand_new_category", "some_flag", TRUE, session))
+
+  expect_true(shiny::isolate(iphra_get_single_checkbox_status("brand_new_category", "some_flag", session)))
+})
+
+test_that("iphra_get_checkbox_category returns a plain list of whatever is registered", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  shiny::isolate({
+    iphra_register_progress("quality", c("fsl_quality_complete", "wash_quality_complete"), session)
+    iphra_set_checkbox_status("quality", "fsl_quality_complete", TRUE, session)
+  })
+
+  result <- shiny::isolate(iphra_get_checkbox_category("quality", session))
+  expect_type(result, "list")
+  expect_equal(result$fsl_quality_complete, TRUE)
+  expect_equal(result$wash_quality_complete, FALSE)
+})
+
+test_that("iphra_get_checkbox_category returns an empty list for a category with nothing registered", {
+  session <- shiny::MockShinySession$new()
+  iphra_init_session(session)
+
+  result <- shiny::isolate(iphra_get_checkbox_category("never_touched", session))
+  expect_equal(result, list())
+})
+
+test_that("checkbox_status save/load round-trip carries a synthetic new category through", {
+  session_a <- shiny::MockShinySession$new()
+  iphra_init_session(session_a)
+  shiny::isolate({
+    iphra_register_progress("kii_processing", "fsl_kii_imported", session_a)
+    iphra_set_checkbox_status("kii_processing", "fsl_kii_imported", TRUE, session_a)
+  })
+
+  temp_file <- tempfile(fileext = ".rds")
+  on.exit(unlink(temp_file))
+  shiny::isolate(iphra_snapshot_checkbox_status(session_a))
+  session_a$userData$iphra_session$save_project(temp_file)
+
+  session_b <- shiny::MockShinySession$new()
+  iphra_init_session(session_b)
+  session_b$userData$iphra_session$load_project(temp_file)
+  shiny::isolate(iphra_restore_checkbox_status(session_b))
+
+  expect_true(shiny::isolate(iphra_get_single_checkbox_status("kii_processing", "fsl_kii_imported", session_b)))
+})
+
+# ────────────────────────────────────────────────────────────────────────────────
 # Checkbox Status Helper Tests
 # ────────────────────────────────────────────────────────────────────────────────
 
