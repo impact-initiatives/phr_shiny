@@ -966,7 +966,7 @@ mod_quality_fsl_server <- function(id) {
       ) |>
         DT::formatStyle(
           "mapped_codes",
-          color = JS("value === '' ? 'red' : 'inherit'")
+          color = DT::JS("value === '' ? 'red' : 'inherit'")
         )
     })
 
