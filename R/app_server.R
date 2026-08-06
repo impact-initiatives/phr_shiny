@@ -9,135 +9,6 @@
 app_server <- function(input, output, session) {
 
   # ────────────────────────────────────────────────────────────────────────────
-  # CHECKBOX STATUS OBSERVERS
-  # ────────────────────────────────────────────────────────────────────────────
-  # These observers update the checkbox_status in session state when
-  # checkboxes are toggled in the UI. The _master modules will reactively
-
-  # update their status tables based on these values.
-
-  # ---- Data Import Checkbox Observers ----
-  # Example: When a data import checkbox is checked, update session state
-  # These will be triggered by checkboxInput elements with matching IDs
-
-  shiny::observeEvent(input$household_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "household_data_imported",
-                                 isTRUE(input$household_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$roster_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "roster_data_imported",
-                                 isTRUE(input$roster_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$mortality_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "mortality_data_imported",
-                                 isTRUE(input$mortality_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$nutrition_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "nutrition_data_imported",
-                                 isTRUE(input$nutrition_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$woman_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "woman_data_imported",
-                                 isTRUE(input$woman_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$health_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "health_data_imported",
-                                 isTRUE(input$health_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$water_data_imported_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("data", "water_data_imported",
-                                 isTRUE(input$water_data_imported_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  # ---- Cleaning Checkbox Observers ----
-  shiny::observeEvent(input$main_cleaning_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("cleaning", "main_cleaning_complete",
-                                 isTRUE(input$main_cleaning_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-
-  # ---- Quality Check Checkbox Observers ----
-  shiny::observeEvent(input$general_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "general_quality_complete",
-                                 isTRUE(input$general_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$nutrition_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "nutrition_quality_complete",
-                                 isTRUE(input$nutrition_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$muac_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "muac_quality_complete",
-                                 isTRUE(input$muac_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$mortality_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "mortality_quality_complete",
-                                 isTRUE(input$mortality_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$health_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "health_quality_complete",
-                                 isTRUE(input$health_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$fsl_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "fsl_quality_complete",
-                                 isTRUE(input$fsl_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$wash_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "wash_quality_complete",
-                                 isTRUE(input$wash_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  shiny::observeEvent(input$other_quality_complete_checkbox, {
-    iphra_try({
-      iphra_set_checkbox_status("quality", "other_quality_complete",
-                                 isTRUE(input$other_quality_complete_checkbox), session)
-    }, on_error = "warn", origin = "app_server", hint = "checkbox_status_update")
-  }, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-
-
-  # ────────────────────────────────────────────────────────────────────────────
   # SCHEMA MANAGER MODULE
   # ────────────────────────────────────────────────────────────────────────────
 
@@ -229,19 +100,32 @@ app_server <- function(input, output, session) {
   # Most are placeholders for future functionality.
 
   # File Menu Observers
-  observeEvent(input$new_project_btn, {
-    iphra_try({
-      # TODO: Implement new project creation
-      showNotification(iphra_txt("New Project functionality coming soon"), type = "message")
-      iphra_message("New Project button clicked (placeholder)", origin = "File Menu")
-    }, on_error = "warn", origin = "File Menu: New Project")
-  })
+  iphra_wire_placeholder(input, "new_project_btn", "New Project", "File Menu")
 
   observeEvent(input$save_project_as_btn, {
     iphra_try({
-      # TODO: Implement save as dialog
-      showNotification(iphra_txt("Save As functionality coming soon"), type = "message")
-      iphra_message("Save Project As button clicked (placeholder)", origin = "File Menu")
+      showModal(modalDialog(
+        title = iphra_txt("Save Project As"),
+        textInput("save_as_project_name", iphra_txt("Project name"),
+                  value = iphra_session$get_project_name()),
+        footer = tagList(
+          modalButton(iphra_txt("Cancel")),
+          tags$a(
+            id = "save_as_confirm_btn", href = "#", class = "btn btn-primary",
+            onclick = "Shiny.setInputValue('save_as_confirm_btn', Date.now());",
+            iphra_txt("Save")
+          )
+        )
+      ))
+    }, on_error = "warn", origin = "File Menu: Save As")
+  })
+
+  observeEvent(input$save_as_confirm_btn, {
+    iphra_try({
+      req(nzchar(trimws(input$save_as_project_name)))
+      iphra_session$set_project_name(trimws(input$save_as_project_name))
+      removeModal()
+      shinyjs::runjs("document.getElementById('save_project_as_download').click();")
     }, on_error = "warn", origin = "File Menu: Save As")
   })
 
@@ -253,62 +137,22 @@ app_server <- function(input, output, session) {
     }, on_error = "warn", origin = "File Menu: Import Data")
   })
 
-  observeEvent(input$project_properties_btn, {
-    iphra_try({
-      # TODO: Implement project properties dialog
-      showNotification(iphra_txt("Project Properties functionality coming soon"), type = "message")
-      iphra_message("Project Properties button clicked (placeholder)", origin = "File Menu")
-    }, on_error = "warn", origin = "File Menu: Project Properties")
-  })
+  iphra_wire_placeholder(input, "project_properties_btn", "Project Properties", "File Menu")
 
-  observeEvent(input$exit_app_btn, {
-    iphra_try({
-      # TODO: Implement exit confirmation
-      showNotification(iphra_txt("Exit functionality coming soon - close browser tab to exit"), type = "message")
-      iphra_message("Exit button clicked (placeholder)", origin = "File Menu")
-    }, on_error = "warn", origin = "File Menu: Exit")
-  })
+  iphra_wire_placeholder(input, "exit_app_btn", "Exit", "File Menu",
+                          notify_text = "Exit functionality coming soon - close browser tab to exit")
 
   # Edit Menu Observers
-  observeEvent(input$undo_btn, {
-    iphra_try({
-      # TODO: Implement undo functionality
-      showNotification(iphra_txt("Undo functionality coming soon"), type = "message")
-      iphra_message("Undo button clicked (placeholder)", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Undo")
-  })
+  iphra_wire_placeholder(input, "undo_btn", "Undo", "Edit Menu")
 
-  observeEvent(input$redo_btn, {
-    iphra_try({
-      # TODO: Implement redo functionality
-      showNotification(iphra_txt("Redo functionality coming soon"), type = "message")
-      iphra_message("Redo button clicked (placeholder)", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Redo")
-  })
+  iphra_wire_placeholder(input, "redo_btn", "Redo", "Edit Menu")
 
-  observeEvent(input$find_replace_btn, {
-    iphra_try({
-      # TODO: Implement find and replace dialog
-      showNotification(iphra_txt("Find and Replace functionality coming soon"), type = "message")
-      iphra_message("Find and Replace button clicked (placeholder)", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Find Replace")
-  })
+  iphra_wire_placeholder(input, "find_replace_btn", "Find and Replace", "Edit Menu")
 
-  observeEvent(input$clear_all_data_btn, {
-    iphra_try({
-      # TODO: Implement clear all data with confirmation
-      showNotification(iphra_txt("Clear All Data functionality coming soon"), type = "warning")
-      iphra_message("Clear All Data button clicked (placeholder)", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Clear All Data")
-  })
+  iphra_wire_placeholder(input, "clear_all_data_btn", "Clear All Data", "Edit Menu",
+                          notify_type = "warning")
 
-  observeEvent(input$preferences_btn, {
-    iphra_try({
-      # TODO: Implement preferences dialog
-      showNotification(iphra_txt("Preferences functionality coming soon"), type = "message")
-      iphra_message("Preferences button clicked (placeholder)", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Preferences")
-  })
+  iphra_wire_placeholder(input, "preferences_btn", "Preferences", "Edit Menu")
 
   observeEvent(input$debug_toggle, {
     iphra_try({
@@ -320,21 +164,9 @@ app_server <- function(input, output, session) {
   })
 
   # View Menu Observers
-  observeEvent(input$toggle_sidebar_btn, {
-    iphra_try({
-      # TODO: Implement sidebar toggle
-      showNotification(iphra_txt("Toggle Sidebar functionality coming soon"), type = "message")
-      iphra_message("Toggle Sidebar button clicked (placeholder)", origin = "View Menu")
-    }, on_error = "warn", origin = "View Menu: Toggle Sidebar")
-  })
+  iphra_wire_placeholder(input, "toggle_sidebar_btn", "Toggle Sidebar", "View Menu")
 
-  observeEvent(input$toggle_status_bar_btn, {
-    iphra_try({
-      # TODO: Implement status bar toggle
-      showNotification(iphra_txt("Toggle Status Bar functionality coming soon"), type = "message")
-      iphra_message("Toggle Status Bar button clicked (placeholder)", origin = "View Menu")
-    }, on_error = "warn", origin = "View Menu: Toggle Status Bar")
-  })
+  iphra_wire_placeholder(input, "toggle_status_bar_btn", "Toggle Status Bar", "View Menu")
 
   observeEvent(input$theme_select, {
     iphra_try({
@@ -373,21 +205,10 @@ app_server <- function(input, output, session) {
     }, on_error = "warn", origin = "Export Menu: Analysis")
   })
 
-  observeEvent(input$export_ppt, {
-    iphra_try({
-      # TODO: Implement PPT export
-      showNotification(iphra_txt("PowerPoint export coming soon"), type = "message")
-      iphra_message("Export PPT button clicked (placeholder)", origin = "Export Menu")
-    }, on_error = "warn", origin = "Export Menu: PPT")
-  })
+  iphra_wire_placeholder(input, "export_ppt", "Export PPT", "Export Menu",
+                          notify_text = "PowerPoint export coming soon")
 
-  observeEvent(input$export_all_btn, {
-    iphra_try({
-      # TODO: Implement export all
-      showNotification(iphra_txt("Export All functionality coming soon"), type = "message")
-      iphra_message("Export All button clicked (placeholder)", origin = "Export Menu")
-    }, on_error = "warn", origin = "Export Menu: Export All")
-  })
+  iphra_wire_placeholder(input, "export_all_btn", "Export All", "Export Menu")
 
   observeEvent(input$export_format, {
     iphra_try({
@@ -399,45 +220,19 @@ app_server <- function(input, output, session) {
   })
 
   # Help Menu Observers
-  observeEvent(input$documentation_btn, {
-    iphra_try({
-      # TODO: Open documentation
-      showNotification(iphra_txt("Documentation coming soon"), type = "message")
-      iphra_message("Documentation button clicked (placeholder)", origin = "Help Menu")
-    }, on_error = "warn", origin = "Help Menu: Documentation")
-  })
+  iphra_wire_placeholder(input, "documentation_btn", "Documentation", "Help Menu",
+                          notify_text = "Documentation coming soon")
 
-  observeEvent(input$tutorials_btn, {
-    iphra_try({
-      # TODO: Open tutorials
-      showNotification(iphra_txt("Tutorials coming soon"), type = "message")
-      iphra_message("Tutorials button clicked (placeholder)", origin = "Help Menu")
-    }, on_error = "warn", origin = "Help Menu: Tutorials")
-  })
+  iphra_wire_placeholder(input, "tutorials_btn", "Tutorials", "Help Menu",
+                          notify_text = "Tutorials coming soon")
 
-  observeEvent(input$keyboard_shortcuts_btn, {
-    iphra_try({
-      # TODO: Show keyboard shortcuts modal
-      showNotification(iphra_txt("Keyboard Shortcuts coming soon"), type = "message")
-      iphra_message("Keyboard Shortcuts button clicked (placeholder)", origin = "Help Menu")
-    }, on_error = "warn", origin = "Help Menu: Keyboard Shortcuts")
-  })
+  iphra_wire_placeholder(input, "keyboard_shortcuts_btn", "Keyboard Shortcuts", "Help Menu",
+                          notify_text = "Keyboard Shortcuts coming soon")
 
-  observeEvent(input$report_issue_btn, {
-    iphra_try({
-      # TODO: Open issue reporting dialog or link
-      showNotification(iphra_txt("Report Issue functionality coming soon"), type = "message")
-      iphra_message("Report Issue button clicked (placeholder)", origin = "Help Menu")
-    }, on_error = "warn", origin = "Help Menu: Report Issue")
-  })
+  iphra_wire_placeholder(input, "report_issue_btn", "Report Issue", "Help Menu")
 
-  observeEvent(input$check_updates_btn, {
-    iphra_try({
-      # TODO: Check for updates
-      showNotification(iphra_txt("Check for Updates functionality coming soon"), type = "message")
-      iphra_message("Check Updates button clicked (placeholder)", origin = "Help Menu")
-    }, on_error = "warn", origin = "Help Menu: Check Updates")
-  })
+  iphra_wire_placeholder(input, "check_updates_btn", "Check Updates", "Help Menu",
+                          notify_text = "Check for Updates functionality coming soon")
 
   observeEvent(input$about_btn, {
     iphra_try({
@@ -488,9 +283,11 @@ app_server <- function(input, output, session) {
       }
 
       # 2️⃣ CORE LOGIC
-      # ---- Future: this will set the session-wide language ---
-      # session$userData$lang(input$global_language)
-      # iphra_current_lang <<- input$global_language  # (temporary fallback until session connected)
+      # Store the selection in this session's own settings (iphra_txt() reads
+      # it from here). Full reactive UI re-render on language change is a
+      # separate, not-yet-built feature - see "Dummy placeholder" below.
+      settings <- iphra_get_settings(session)
+      settings$language <- input$global_language
 
       iphra_message(
         paste(
@@ -532,38 +329,35 @@ app_server <- function(input, output, session) {
 
   mod_analysis_dap_server("analysis_dap")
 
+  # PROGRESS DASHBOARD ####
+
+  mod_data_master_server("data_master")
+
+  mod_cleaning_log_master_server("cleaning_log_master")
+
+  mod_quality_master_server("quality_master")
+
+  mod_analysis_master_server("analysis_master")
+
+  mod_tools_master_server("tools_master")
+
   # PROJECT FILE MANAGEMENT ####
 
-  # ---- Save Project Handler ----
-  observeEvent(input$save_project_btn, {
+  # ---- Save Project Handler(s) ----
+  # Both "Save Project" and "Save Project As" use Shiny's downloadHandler so
+  # the file goes through the browser's normal download flow (lands in the
+  # user's Downloads folder, or wherever they configure downloads to go)
+  # instead of a server-side temp path.
+  .save_project_content <- function(file) {
     iphra_try({
-      # ────────────────────────────────────────────────
-      # 1️⃣ VALIDATION & PRECONDITIONS
-      # ────────────────────────────────────────────────
       iphra_message(
         iphra_txt("Save project initiated."),
         origin = iphra_txt("Project File Manager")
       )
 
-      # ────────────────────────────────────────────────
-      # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
-      # ────────────────────────────────────────────────
-      # In production, this would trigger a download dialog
-      # For now, save to a temp file for demonstration
-      temp_path <- tempfile(
-        pattern = paste0(iphra_session$get_project_name(), "_"),
-        fileext = ".rds"
-      )
-      iphra_session$save_project(temp_path)
+      iphra_snapshot_checkbox_status(session)
+      saveRDS(iphra_session$serialize(), file)
 
-      iphra_message(
-        paste(iphra_txt("Project saved to:"), temp_path),
-        origin = iphra_txt("Project File Manager")
-      )
-
-      # ────────────────────────────────────────────────
-      # 3️⃣ RESULT HANDLING / OUTPUT ACTIONS
-      # ────────────────────────────────────────────────
       iphra_message(
         iphra_txt("Project save completed successfully."),
         origin = iphra_txt("Project File Manager")
@@ -573,7 +367,28 @@ app_server <- function(input, output, session) {
     origin = iphra_txt("Project File Manager: Save"),
     hint = iphra_txt("Check file permissions and session state if save fails.")
     )
-  })
+  }
+
+  output$save_project_btn <- downloadHandler(
+    filename = function() {
+      paste0(iphra_session$get_project_name(), "_",
+             format(Sys.time(), "%Y%m%d_%H%M%S"), ".rds")
+    },
+    content = .save_project_content
+  )
+
+  # "Save Project As": prompt for a project name, then trigger the same
+  # download flow via a hidden downloadLink (app_ui.R: save_project_as_download).
+  # Since the link sits in a display:none wrapper, Shiny would otherwise treat
+  # it as hidden and suspend it, leaving the href empty when JS clicks it.
+  output$save_project_as_download <- downloadHandler(
+    filename = function() {
+      paste0(iphra_session$get_project_name(), "_",
+             format(Sys.time(), "%Y%m%d_%H%M%S"), ".rds")
+    },
+    content = .save_project_content
+  )
+  outputOptions(output, "save_project_as_download", suspendWhenHidden = FALSE)
 
   # ---- Load Project Handler ----
   observeEvent(input$load_project_file, {
@@ -602,6 +417,7 @@ app_server <- function(input, output, session) {
       # 2️⃣ CORE LOGIC / MAIN FUNCTIONALITY
       # ────────────────────────────────────────────────
       iphra_session$load_project(file_path)
+      iphra_restore_checkbox_status(session)
 
       iphra_message(
         paste(iphra_txt("Project loaded:"), iphra_session$get_project_name()),

@@ -1,10 +1,12 @@
-#' quality_fsl UI Function
+#' FSL Quality Checks UI
 #'
-#' @description A shiny Module.
+#' @description UI for running and reviewing Food Security & Livelihoods
+#'   quality-check analytics.
 #'
-#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param id Module namespace id.
 #'
-#' @noRd
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 #'
 #' @importFrom shiny NS tagList
 mod_quality_fsl_ui <- function(id) {
@@ -200,28 +202,20 @@ mod_quality_fsl_ui <- function(id) {
   )
 }
 
-#' quality_fsl Server Functions
+#' FSL Quality Checks Server
 #'
-#' @noRd
+#' @description Runs Food Security & Livelihoods analytics/quality checks
+#'   against the standardized household data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_quality_fsl_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # ── Suppress phr notifications during bulk operations ─────────────────────
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(ui = "", type = "default", ...) {
-        if (identical(type, "error")) old_fn(ui, type = type, ...)
-        invisible(NULL)
-      }, envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
-    }
+    iphra_register_progress("quality", "fsl_quality_complete", session)
 
     # ── Local store for the analytics object ──────────────────────────────────
     fsl_analytics_obj <- reactiveVal(NULL)
@@ -302,19 +296,20 @@ mod_quality_fsl_server <- function(id) {
 
         result <- iphra_try_step({
           quality_state$message <- paste0("Generating FSL analytics from '", stage, "' data...")
-          fsl_an <- with_silent_notify(
-            hh_obj$generate_data_analytics(stage = stage, type = "fsl")
+          fsl_an <- iphra_with_silent_notify(session,
+            hh_obj$generate_data_analytics(stage = stage, type = "fsl"),
+            keep_errors = TRUE
           )
           iphra_assert(!is.null(fsl_an), "generate_data_analytics() returned NULL.")
 
           quality_state$message <- "Step 1/3: run_analysis()..."
-          with_silent_notify(fsl_an$run_analysis())
+          iphra_with_silent_notify(session, fsl_an$run_analysis(), keep_errors = TRUE)
 
           quality_state$message <- "Step 2/3: run_quality_checks()..."
-          with_silent_notify(fsl_an$run_quality_checks())
+          iphra_with_silent_notify(session, fsl_an$run_quality_checks(), keep_errors = TRUE)
 
           quality_state$message <- "Step 3/3: run_outputs()..."
-          with_silent_notify(fsl_an$run_outputs())
+          iphra_with_silent_notify(session, fsl_an$run_outputs(), keep_errors = TRUE)
 
           quality_state$score     <- fsl_an$overall_score / 100
           quality_state$generated <- TRUE

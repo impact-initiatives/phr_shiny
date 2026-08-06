@@ -14,12 +14,14 @@ The modules list.
 }
 \description{
 Get the modules list for storing module-specific R6 or reactive objects.
-Use this to register and retrieve module instances.
+Backed by the `IPHRASession` object's `"modules"` state bucket, so
+anything stored here round-trips through `save_project()`/`load_project()`.
+Use `iphra_set_module()` to register/update an entry - the list returned
+here is a snapshot, not a live reference.
 }
 \examples{
 \dontrun{
-modules <- iphra_get_modules(session)
-modules$sample <- SampleModule$new()
-sample_mod <- modules$sample
+iphra_set_module("sample", SampleModule$new(), session)
+sample_mod <- iphra_get_modules(session)$sample
 }
 }

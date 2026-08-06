@@ -56,34 +56,10 @@ mod_cleaning_log_master_server <- function(id){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
 
-    # Reactive expression to get current status
+    # Reactive expression to get current status - reflects whatever flags
+    # have actually been registered (see iphra_register_progress()).
     cleaning_status <- shiny::reactive({
-      # Access checkbox status to create reactive dependency
-      checkbox_status <- iphra_get_checkbox_status(session)
-      cleaning <- checkbox_status$cleaning
-
-      # Create status list from reactive values
-      list(
-        main_cleaning_complete = isTRUE(cleaning$main_cleaning_complete),
-        roster_cleaning_complete = isTRUE(cleaning$roster_cleaning_complete),
-        mortality_cleaning_complete = isTRUE(cleaning$mortality_cleaning_complete),
-        nutrition_cleaning_complete = isTRUE(cleaning$nutrition_cleaning_complete),
-        woman_cleaning_complete = isTRUE(cleaning$woman_cleaning_complete),
-        health_cleaning_complete = isTRUE(cleaning$health_cleaning_complete),
-        water_cleaning_complete = isTRUE(cleaning$water_cleaning_complete),
-        fsl_kii_cleaning_complete = isTRUE(cleaning$fsl_kii_cleaning_complete),
-        health_kii_cleaning_complete = isTRUE(cleaning$health_kii_cleaning_complete),
-        nut_kii_cleaning_complete = isTRUE(cleaning$nut_kii_cleaning_complete),
-        wash_kii_cleaning_complete = isTRUE(cleaning$wash_kii_cleaning_complete),
-        community_kii_cleaning_complete = isTRUE(cleaning$community_kii_cleaning_complete),
-        community_obs_cleaning_complete = isTRUE(cleaning$community_obs_cleaning_complete),
-        healthfacility_obs_cleaning_complete = isTRUE(cleaning$healthfacility_obs_cleaning_complete),
-        nutfacility_obs_cleaning_complete = isTRUE(cleaning$nutfacility_obs_cleaning_complete),
-        water_obs_cleaning_complete = isTRUE(cleaning$water_obs_cleaning_complete),
-        latrine_obs_cleaning_complete = isTRUE(cleaning$latrine_obs_cleaning_complete),
-        livelihoods_obs_cleaning_complete = isTRUE(cleaning$livelihoods_obs_cleaning_complete),
-        graves_obs_cleaning_complete = isTRUE(cleaning$graves_obs_cleaning_complete)
-      )
+      iphra_get_checkbox_category("cleaning", session)
     })
 
     # Render the status table

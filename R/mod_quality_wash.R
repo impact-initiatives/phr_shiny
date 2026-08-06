@@ -1,5 +1,12 @@
-#' quality_wash UI Function
-#' @noRd
+#' WASH Quality Checks UI
+#'
+#' @description UI for running and reviewing WASH-sector quality-check
+#'   analytics.
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_quality_wash_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -96,35 +103,26 @@ mod_quality_wash_ui <- function(id) {
 }
 
 
-#' quality_wash Server Functions
-#' @noRd
+#' WASH Quality Checks Server
+#'
+#' @description Runs WASH-sector analytics/quality checks against the
+#'   standardized household data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_quality_wash_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+
+    iphra_register_progress("quality", "wash_quality_complete", session)
 
     # ── Session log (visible in Debug tab) ───────────────────────────────────
     session_log <- reactiveVal(character(0))
     log_msg <- function(...) {
       msg <- paste0("[", format(Sys.time(), "%H:%M:%S"), "] ", paste(..., sep = " "))
       isolate(session_log(c(session_log(), msg)))
-    }
-
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(ui = "", type = "default", ...) {
-        if (identical(type, "error")) {
-          log_msg("ERROR:", as.character(ui))
-          old_fn(ui, type = type, ...)
-        }
-        invisible(NULL)
-      }, envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
     }
 
     wash_analytics_obj <- reactiveVal(NULL)
@@ -249,23 +247,26 @@ mod_quality_wash_server <- function(id) {
         result <- iphra_try_step({
           log_msg("Calling generate_data_analytics(type='wash', stage='", stage, "')...")
           quality_state$message <- paste0("Generating WASH analytics from '", stage, "' data...")
-          wash_an <- with_silent_notify(hh_obj$generate_data_analytics(stage = stage, type = "wash"))
+          wash_an <- iphra_with_silent_notify(session,
+            hh_obj$generate_data_analytics(stage = stage, type = "wash"),
+            keep_errors = TRUE
+          )
           iphra_assert(!is.null(wash_an), "generate_data_analytics() returned NULL.")
           log_msg("generate_data_analytics() OK.")
 
           log_msg("Calling run_analysis()...")
           quality_state$message <- "Step 1/3: run_analysis()..."
-          with_silent_notify(wash_an$run_analysis())
+          iphra_with_silent_notify(session, wash_an$run_analysis(), keep_errors = TRUE)
           log_msg("run_analysis() OK.")
 
           log_msg("Calling run_quality_checks()...")
           quality_state$message <- "Step 2/3: run_quality_checks()..."
-          with_silent_notify(wash_an$run_quality_checks())
+          iphra_with_silent_notify(session, wash_an$run_quality_checks(), keep_errors = TRUE)
           log_msg("run_quality_checks() OK.")
 
           log_msg("Calling run_outputs()...")
           quality_state$message <- "Step 3/3: run_outputs()..."
-          with_silent_notify(wash_an$run_outputs())
+          iphra_with_silent_notify(session, wash_an$run_outputs(), keep_errors = TRUE)
           log_msg("run_outputs() OK.")
 
           quality_state$score     <- tryCatch(wash_an$overall_score / 100, error = function(e) NA_real_)

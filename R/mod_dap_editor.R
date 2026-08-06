@@ -1,5 +1,4 @@
-#' Per-sector Data Analysis Plan (schema) editor module
-#' @noRd
+# Per-sector Data Analysis Plan (schema) editor module
 
 .dap_schema_map <- c(
   fsl       = "analysis_schema_quant_data_analysis_fsl_template.xlsx",
@@ -14,6 +13,15 @@
                       "cat", "categorical", "select_multiple_cat")
 
 
+#' Data Analysis Plan Schema Editor UI
+#'
+#' @description Per-sector UI for editing a Data Analysis Plan schema
+#'   (indicators, calculation types, disaggregation).
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_dap_editor_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -92,6 +100,17 @@ mod_dap_editor_ui <- function(id) {
 }
 
 
+#' Data Analysis Plan Schema Editor Server
+#'
+#' @description Loads/saves the Data Analysis Plan schema for one sector,
+#'   storing edits via `iphra_set_module("dap_schema_<sector>", ...)`.
+#'
+#' @param id Module namespace id.
+#' @param sector Sector key (e.g. `"fsl"`, `"wash"`) this editor instance
+#'   is for.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_dap_editor_server <- function(id, sector) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -242,7 +261,7 @@ mod_dap_editor_server <- function(id, sector) {
         return(tags$p(style = "color:#999; font-size:0.82em;",
                       icon("info-circle"), " Validate data first."))
       }
-      saved   <- session$userData$analysis_schemas[[sector]]
+      saved   <- iphra_get_modules(session)[[paste0("dap_schema_", sector)]]
       pre_sel <- character(0)
       if (!is.null(saved) && "disaggregation" %in% names(saved)) {
         raw <- unique(na.omit(saved$disaggregation))
@@ -260,7 +279,7 @@ mod_dap_editor_server <- function(id, sector) {
 
     # ── Schema preview ──────────────────────────────────────────────────────────
     output$schema_preview <- renderPrint({
-      saved <- session$userData$analysis_schemas[[sector]]
+      saved <- iphra_get_modules(session)[[paste0("dap_schema_", sector)]]
       if (is.null(saved)) { cat("(not saved yet)\n"); return() }
       disagg_vals <- unique(na.omit(saved$disaggregation))
       disagg_vals <- disagg_vals[nzchar(disagg_vals)]
@@ -315,9 +334,7 @@ mod_dap_editor_server <- function(id, sector) {
 
       working_schema(edited)
 
-      if (is.null(session$userData$analysis_schemas))
-        session$userData$analysis_schemas <- list()
-      session$userData$analysis_schemas[[sector]] <- edited
+      iphra_set_module(paste0("dap_schema_", sector), edited, session)
 
       msg <- paste0(nrow(edited), " indicators saved.",
                     if (nzchar(disagg_val)) paste0(" Disagg: ", disagg_val)

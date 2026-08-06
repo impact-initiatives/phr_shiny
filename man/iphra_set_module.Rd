@@ -22,4 +22,6 @@ Invisibly returns the module object.
 }
 \description{
 Register a module-specific object (R6, reactive, etc.) in the session.
+Stored in the `IPHRASession` object's `"modules"` state bucket, so it
+round-trips through `save_project()`/`load_project()`.
 }

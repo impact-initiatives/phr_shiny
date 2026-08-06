@@ -15,13 +15,15 @@
 # ────────────────────────────────────────────────────────────────────────────────
 
 
-#' data_household UI Function
+#' Household Data Import UI
 #'
-#' @description A shiny Module.
+#' @description Upload UI for household and all linked datasets (roster,
+#'   health, water, nutrition, women, deaths).
 #'
-#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param id Module namespace id.
 #'
-#' @noRd
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 #'
 #' @importFrom shiny NS tagList
 mod_data_household_ui <- function(id) {
@@ -100,33 +102,24 @@ mod_data_household_ui <- function(id) {
 }
 
 
-#' data_household Server Functions
+#' Household Data Import Server
 #'
-#' @noRd
+#' @description Handles upload/import of household and linked datasets,
+#'   builds the `phr` R6 objects, and stores them via `iphra_set_module()`.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_data_household_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # ────────────────────────────────────────────────────────────────────────────
-    # Tab builder helpers
-    # ────────────────────────────────────────────────────────────────────────────
-    sheet_tab <- function(title, file_id, label, diag_out, viewer_id, extra_inputs = NULL) {
-      tabPanel(
-        title, br(),
-        fluidRow(
-          column(
-            width = 4,
-            fileInput(ns(file_id), label, accept = c(".csv", ".xlsx", ".xls"), placeholder = "CSV or Excel file"),
-            uiOutput(ns(paste0("sheetpick_", file_id))),
-            extra_inputs,
-            tags$p(style = "color: #666; font-size: 0.85em; margin-bottom: 4px;",
-                   "File preview:"),
-            verbatimTextOutput(ns(diag_out))
-          ),
-          column(width = 8, tags$h4("Data Preview"), DT::DTOutput(ns(viewer_id)))
-        )
-      )
-    }
+    iphra_register_progress("data", c(
+      "household_data_imported", "roster_data_imported", "health_data_imported",
+      "water_data_imported", "nutrition_data_imported", "woman_data_imported",
+      "mortality_data_imported"
+    ), session)
 
     # ── Sector → required datasets mapping ───────────────────────────────────
     # roster is needed for any sector with individual-level linked data
@@ -137,252 +130,68 @@ mod_data_household_server <- function(id) {
     needs_nutrition <- function(s) any(c("nutrition", "muac") %in% s)
     needs_deaths    <- function(s) "mortality" %in% s
 
-    # ── Dynamic tabsetPanel ───────────────────────────────────────────────────
-    output$dataset_tabs <- renderUI({
-      s <- input$sectors
+    # ── Upload slot definitions (fed to the shared upload manager) ──────────
+    # No sector selected yet -> no slots at all (matches the original "select
+    # at least one sector first" gate; the household slot is not exempt).
+    .household_slot_defs <- function(s) {
+      if (is.null(s) || length(s) == 0) return(list())
 
-      if (is.null(s) || length(s) == 0) {
-        return(tags$div(
-          style = "padding: 20px; color: #888; font-style: italic;",
-          "Select at least one sector above to see the required datasets."
-        ))
-      }
-
-      tabs <- list(
-        sheet_tab("Main Household", "file_household", "Upload Household Data",
-                  "diagnostic_1", "viewer_1")
+      slots <- list(
+        list(key = "household", file_id = "file_household", title = "Main Household",
+             checklist_label = "Household", label = "Upload Household Data")
       )
 
       if (needs_roster(s))
-        tabs <- c(tabs, list(sheet_tab("Roster", "file_roster", "Upload Roster / Individual Data",
-                                       "diagnostic_2", "viewer_2")))
+        slots <- c(slots, list(list(key = "roster", file_id = "file_roster", title = "Roster",
+                                     label = "Upload Roster / Individual Data")))
 
       if (needs_health(s))
-        tabs <- c(tabs, list(sheet_tab("Health", "file_health", "Upload Health Individual Data",
-                                       "diagnostic_3", "viewer_3")))
+        slots <- c(slots, list(list(key = "health", file_id = "file_health", title = "Health",
+                                     label = "Upload Health Individual Data")))
 
       if (needs_water(s))
-        tabs <- c(tabs, list(sheet_tab("Water Container", "file_water", "Upload Water Container Data",
-                                       "diagnostic_4", "viewer_4")))
+        slots <- c(slots, list(list(key = "water", file_id = "file_water", title = "Water Container",
+                                     label = "Upload Water Container Data")))
 
       if (needs_nutrition(s))
-        tabs <- c(tabs, list(sheet_tab("Nutrition / MUAC", "file_nutrition", "Upload Child Nutrition Data",
-                                       "diagnostic_5", "viewer_5")))
+        slots <- c(slots, list(list(key = "nutrition", file_id = "file_nutrition", title = "Nutrition / MUAC",
+                                     checklist_label = "Nutrition", label = "Upload Child Nutrition Data")))
 
       if (needs_woman(s))
-        tabs <- c(tabs, list(sheet_tab("Women Health", "file_woman", "Upload Women Individual Data",
-                                       "diagnostic_6", "viewer_6")))
+        slots <- c(slots, list(list(key = "woman", file_id = "file_woman", title = "Women Health",
+                                     checklist_label = "Women", label = "Upload Women Individual Data")))
 
       if (needs_deaths(s))
-        tabs <- c(tabs, list(sheet_tab("Mortality", "file_deaths", "Upload Mortality / Deaths Data",
-                                       "diagnostic_7", "viewer_7",
-                                       extra_inputs = dateInput(
-                                         ns("recall_date"), "Recall Period Start Date",
-                                         value = Sys.Date() - 90, format = "yyyy-mm-dd"
-                                       ))))
+        slots <- c(slots, list(list(key = "deaths", file_id = "file_deaths", title = "Mortality",
+                                     checklist_label = "Deaths", label = "Upload Mortality / Deaths Data",
+                                     extra_inputs = dateInput(
+                                       ns("recall_date"), "Recall Period Start Date",
+                                       value = Sys.Date() - 90, format = "yyyy-mm-dd"
+                                     ))))
 
-      do.call(tabsetPanel, c(list(id = ns("sheet_tabs")), tabs))
+      slots
+    }
+
+    # ── Dynamic tabsetPanel + upload wiring, both driven by the same slot defs ──
+    output$dataset_tabs <- renderUI({
+      iphra_upload_tabs_ui(ns, .household_slot_defs(input$sectors))
     })
+
+    uploaded <- iphra_upload_manager_server(
+      input, output, session,
+      active_slots = reactive({ .household_slot_defs(input$sectors) })
+    )
 
     # ────────────────────────────────────────────────────────────────────────────
     # Reactive storage for uploaded raw data frames
     # ────────────────────────────────────────────────────────────────────────────
     phr_imported <- reactiveVal(FALSE)   # flips TRUE after successful Import
 
-    uploaded <- reactiveValues(
-      household = NULL,
-      roster    = NULL,
-      health    = NULL,
-      water     = NULL,
-      nutrition = NULL,
-      woman     = NULL,
-      deaths    = NULL
-    )
-
-    # ────────────────────────────────────────────────────────────────────────────
-    # Helpers: read uploaded file (CSV or Excel, with optional sheet selection)
-    # ────────────────────────────────────────────────────────────────────────────
-    get_excel_sheets <- function(file_info) {
-      if (is.null(file_info)) return(NULL)
-      if (!tolower(tools::file_ext(file_info$name)) %in% c("xlsx", "xls")) return(NULL)
-      tryCatch(readxl::excel_sheets(file_info$datapath), error = function(e) NULL)
-    }
-
-    read_file <- function(file_info, sheet = NULL) {
-      req(file_info)
-      ext <- tolower(tools::file_ext(file_info$name))
-      tryCatch({
-        if (ext == "csv") {
-          read.csv(file_info$datapath, stringsAsFactors = FALSE, check.names = FALSE)
-        } else {
-          as.data.frame(readxl::read_excel(file_info$datapath, sheet = sheet))
-        }
-      }, error = function(e) {
-        showNotification(paste("Error reading file:", conditionMessage(e)), type = "error")
-        NULL
-      })
-    }
-
-    # ────────────────────────────────────────────────────────────────────────────
-    # Sheet info storage (available sheet names per slot, NULL for CSV)
-    # ────────────────────────────────────────────────────────────────────────────
-    sheet_info <- reactiveValues(
-      household = NULL,
-      roster    = NULL,
-      health    = NULL,
-      water     = NULL,
-      nutrition = NULL,
-      woman     = NULL,
-      deaths    = NULL
-    )
-
-    # ────────────────────────────────────────────────────────────────────────────
-    # File upload observers + sheet pickers (one loop covers all 7 slots)
-    # ────────────────────────────────────────────────────────────────────────────
-    .slot_defs <- list(
-      list(key = "household", file_id = "file_household", msg = "Household data"),
-      list(key = "roster",    file_id = "file_roster",    msg = "Roster data"),
-      list(key = "health",    file_id = "file_health",    msg = "Health data"),
-      list(key = "water",     file_id = "file_water",     msg = "Water container data"),
-      list(key = "nutrition", file_id = "file_nutrition", msg = "Nutrition data"),
-      list(key = "woman",     file_id = "file_woman",     msg = "Women data"),
-      list(key = "deaths",    file_id = "file_deaths",    msg = "Deaths data")
-    )
-
-    for (.def in .slot_defs) {
-      local({
-        key          <- .def$key
-        file_id      <- .def$file_id
-        msg          <- .def$msg
-        picker_id    <- paste0("sheetpick_", file_id)
-        sheet_sel_id <- paste0("sheetsel_", key)
-
-        # On file upload: detect sheets, read first sheet, show picker if multi-sheet
-        observeEvent(input[[file_id]], {
-          fi     <- input[[file_id]]
-          sheets <- get_excel_sheets(fi)
-          sheet_info[[key]] <- sheets
-          df <- read_file(fi, sheet = NULL)
-          if (!is.null(df)) {
-            uploaded[[key]] <- df
-            iphra_message(paste(msg, "uploaded:", nrow(df), "rows,", ncol(df), "cols"),
-                          origin = "Data Import")
-          }
-        })
-
-        # Sheet picker UI: appears only for Excel files with more than one sheet
-        output[[picker_id]] <- renderUI({
-          sheets <- sheet_info[[key]]
-          if (is.null(sheets) || length(sheets) <= 1) return(NULL)
-          div(
-            style = "margin: 2px 0 8px;",
-            selectInput(
-              ns(sheet_sel_id),
-              label    = tagList(icon("table"), " Select sheet:"),
-              choices  = sheets,
-              selected = sheets[[1]],
-              width    = "100%"
-            )
-          )
-        })
-
-        # Re-read when user picks a different sheet
-        observeEvent(input[[sheet_sel_id]], {
-          fi <- input[[file_id]]
-          req(fi)
-          df <- read_file(fi, sheet = input[[sheet_sel_id]])
-          if (!is.null(df)) {
-            uploaded[[key]] <- df
-            iphra_message(paste(msg, "re-read from sheet:", input[[sheet_sel_id]]),
-                          origin = "Data Import")
-          }
-        }, ignoreInit = TRUE)
-      })
-    }
-
-    # ────────────────────────────────────────────────────────────────────────────
-    # Dataset Viewers
-    # ────────────────────────────────────────────────────────────────────────────
-    dt_options <- list(scrollX = TRUE, scrollY = "400px", paging = TRUE, pageLength = 10)
-
-    output$viewer_1 <- DT::renderDT({
-      req(uploaded$household)
-      DT::datatable(uploaded$household, options = dt_options)
-    })
-    output$viewer_2 <- DT::renderDT({
-      req(uploaded$roster)
-      DT::datatable(uploaded$roster, options = dt_options)
-    })
-    output$viewer_3 <- DT::renderDT({
-      req(uploaded$health)
-      DT::datatable(uploaded$health, options = dt_options)
-    })
-    output$viewer_4 <- DT::renderDT({
-      req(uploaded$water)
-      DT::datatable(uploaded$water, options = dt_options)
-    })
-    output$viewer_5 <- DT::renderDT({
-      req(uploaded$nutrition)
-      DT::datatable(uploaded$nutrition, options = dt_options)
-    })
-    output$viewer_6 <- DT::renderDT({
-      req(uploaded$woman)
-      DT::datatable(uploaded$woman, options = dt_options)
-    })
-    output$viewer_7 <- DT::renderDT({
-      req(uploaded$deaths)
-      DT::datatable(uploaded$deaths, options = dt_options)
-    })
-
-    # ────────────────────────────────────────────────────────────────────────────
-    # Diagnostic outputs
-    # ────────────────────────────────────────────────────────────────────────────
-    diag_text <- function(df) {
-      if (is.null(df)) return("No data uploaded yet.")
-      paste0(
-        "Rows    : ", nrow(df), "\n",
-        "Columns : ", ncol(df), "\n\n",
-        "Column names:\n",
-        paste(paste0("  - ", names(df)), collapse = "\n")
-      )
-    }
-
-    output$diagnostic_1 <- renderPrint({ cat(diag_text(uploaded$household)) })
-    output$diagnostic_2 <- renderPrint({ cat(diag_text(uploaded$roster)) })
-    output$diagnostic_3 <- renderPrint({ cat(diag_text(uploaded$health)) })
-    output$diagnostic_4 <- renderPrint({ cat(diag_text(uploaded$water)) })
-    output$diagnostic_5 <- renderPrint({ cat(diag_text(uploaded$nutrition)) })
-    output$diagnostic_6 <- renderPrint({ cat(diag_text(uploaded$woman)) })
-    output$diagnostic_7 <- renderPrint({ cat(diag_text(uploaded$deaths)) })
-
     # ────────────────────────────────────────────────────────────────────────────
     # Import status display
     # ────────────────────────────────────────────────────────────────────────────
     output$import_status <- renderUI({
-      datasets <- list(
-        "Household"      = uploaded$household,
-        "Roster"         = uploaded$roster,
-        "Health"         = uploaded$health,
-        "Water Container"= uploaded$water,
-        "Nutrition"      = uploaded$nutrition,
-        "Women"          = uploaded$woman,
-        "Deaths"         = uploaded$deaths
-      )
-
-      items <- lapply(names(datasets), function(nm) {
-        df <- datasets[[nm]]
-        if (!is.null(df)) {
-          tags$span(
-            style = "margin-right: 16px; color: #2a7a2a;",
-            icon("check-circle"), nm, paste0("(", nrow(df), " rows)")
-          )
-        } else {
-          tags$span(
-            style = "margin-right: 16px; color: #aaa;",
-            icon("circle", class = "far"), nm
-          )
-        }
-      })
+      checklist <- iphra_upload_status_ui(uploaded, .household_slot_defs(input$sectors))
 
       # Show phr object status + proceed message after import
       phr_status <- if (isTRUE(phr_imported())) {
@@ -399,7 +208,7 @@ mod_data_household_server <- function(id) {
       } else NULL
 
       tagList(
-        tags$div(style = "padding: 6px 0; font-size: 0.85em;", items),
+        checklist,
         phr_status
       )
     })

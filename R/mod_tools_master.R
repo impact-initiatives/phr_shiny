@@ -52,20 +52,10 @@ mod_tools_master_server <- function(id){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
 
-    # Reactive expression to get current status
+    # Reactive expression to get current status - reflects whatever flags
+    # have actually been registered (see iphra_register_progress()).
     tools_status <- shiny::reactive({
-      # Access checkbox status to create reactive dependency
-      checkbox_status <- iphra_get_checkbox_status(session)
-      tools <- checkbox_status$tools
-
-      # Create status list from reactive values
-      list(
-        household_tools_complete = isTRUE(tools$household_tools_complete),
-        community_tools_complete = isTRUE(tools$community_tools_complete),
-        fsl_tools_complete = isTRUE(tools$fsl_tools_complete),
-        health_tools_complete = isTRUE(tools$health_tools_complete),
-        wash_tools_complete = isTRUE(tools$wash_tools_complete)
-      )
+      iphra_get_checkbox_category("tools", session)
     })
 
     # Render the status table

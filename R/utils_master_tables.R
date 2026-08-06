@@ -374,17 +374,25 @@ build_status_matrix <- function(status_list, labels, steps, step_index = length(
     Step = steps,
     stringsAsFactors = FALSE
   )
-  
+
   # Add each item as a column
   for (key in names(status_list)) {
-    col_name <- labels[[key]]
+    # Known keys use their explicit label; anything not in the map (e.g. a
+    # flag a newer/different module registered) still gets a readable label
+    # instead of breaking, the same derivation iphra_build_status_table()
+    # uses when no explicit label is given.
+    col_name <- if (!is.null(labels[[key]])) {
+      labels[[key]]
+    } else {
+      gsub("_", " ", gsub("_(complete|imported)$", "", key))
+    }
     # Create a vector with NA for all steps
     values <- rep(NA, length(steps))
     # Set the tracked step to the actual status
     values[step_index] <- as.numeric(status_list[[key]])
     status_matrix[[col_name]] <- values
   }
-  
+
   status_matrix
 }
 

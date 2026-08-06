@@ -67,10 +67,6 @@ testthat::test_that("iphra_load_translations returns fallback when i18n dir not 
 # ---- Basic Translation Tests (iphra_txt) ----
 
 testthat::test_that("iphra_txt returns English translation by default", {
-  # Set up default language
-  assign("iphra_current_lang", "en", envir = .GlobalEnv)
-  on.exit(rm("iphra_current_lang", envir = .GlobalEnv), add = TRUE)
-
   result <- iphra_txt("export_tor", session = NULL)
   testthat::expect_equal(result, "Export ToR")
 })
@@ -124,11 +120,6 @@ testthat::test_that("iphra_txt returns original key when not found and no defaul
 })
 
 testthat::test_that("iphra_txt falls back to English when key not in target language", {
-  # Clear any existing global lang setting
-  if (exists("iphra_current_lang", envir = .GlobalEnv)) {
-    rm("iphra_current_lang", envir = .GlobalEnv)
-  }
-  
   # export_tor exists in both en and fr, so should get fr translation
   result <- iphra_txt("export_tor", lang = "fr", session = NULL)
   testthat::expect_equal(result, "Exporter les TdR")
@@ -141,22 +132,17 @@ testthat::test_that("iphra_txt falls back to English for unsupported language", 
   testthat::expect_equal(result, "Export ToR")
 })
 
-testthat::test_that("iphra_txt uses iphra_current_lang from global environment when lang is NULL", {
-  assign("iphra_current_lang", "fr", envir = .GlobalEnv)
-  on.exit(rm("iphra_current_lang", envir = .GlobalEnv), add = TRUE)
+testthat::test_that("iphra_txt reads the language from session settings when lang is NULL", {
+  mock_session <- shiny::MockShinySession$new()
+  iphra_init_session(mock_session)
+  settings <- iphra_get_settings(mock_session)
+  settings$language <- "fr"
 
-  result <- iphra_txt("export_tor", lang = NULL, session = NULL)
-  testthat::expect_equal(result, "Exporter les TdR")
+  result <- shiny::isolate(iphra_txt("export_tor", lang = NULL, session = mock_session))
+  testthat::expect_equal(result, iphra_translations$fr$export_tor)
 })
 
-testthat::test_that("iphra_txt defaults to English when iphra_current_lang is not set and lang is NULL", {
-  # Ensure no global lang is set
-  if (exists("iphra_current_lang", envir = .GlobalEnv)) {
-    old_val <- get("iphra_current_lang", envir = .GlobalEnv)
-    rm("iphra_current_lang", envir = .GlobalEnv)
-    on.exit(assign("iphra_current_lang", old_val, envir = .GlobalEnv), add = TRUE)
-  }
-  
+testthat::test_that("iphra_txt defaults to English when session is NULL and lang is NULL", {
   result <- iphra_txt("export_tor", lang = NULL, session = NULL)
   testthat::expect_equal(result, "Export ToR")
 })

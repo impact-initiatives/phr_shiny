@@ -17,16 +17,10 @@ library(shinyjs)
 app_ui <- function(request) {
   fluidPage(
 
+    shinyjs::useShinyjs(),
+
     tags$head(
-      tags$style(HTML("
-    body {
-      font-size: 0.85em; /* shrink base font size */
-    }
-    .well, .panel, .form-control, .btn {
-      transform: scale(0.95);
-      transform-origin: top left;
-    }
-  ")),
+      iphra_app_theme(),
       tags$script(HTML("
       Shiny.addCustomMessageHandler('highlightBlock', function(message) {
         var el = document.getElementById(message.id);
@@ -34,92 +28,7 @@ app_ui <- function(request) {
           el.setAttribute('fill', message.fill);
         }
       });
-    ")),
-      tags$style(HTML("
-          .language-switcher label {
-            margin-right: 10px;
-            font-weight: 500;
-          }
-          .language-switcher input[type='radio'] {
-            margin-right: 4px;
-          }
-          /* Dropdown submenu styles for nested menus */
-          .dropdown-submenu {
-            position: relative;
-          }
-          .dropdown-submenu > .dropdown-menu {
-            top: 0;
-            left: 100%;
-            margin-top: -6px;
-            margin-left: -1px;
-            border-radius: 0 6px 6px 6px;
-          }
-          .dropdown-submenu:hover > .dropdown-menu {
-            display: block;
-          }
-          .dropdown-submenu > a:after {
-            display: block;
-            content: ' ';
-            float: right;
-            width: 0;
-            height: 0;
-            border-color: transparent;
-            border-style: solid;
-            border-width: 5px 0 5px 5px;
-            border-left-color: #ccc;
-            margin-top: 5px;
-            margin-right: -10px;
-          }
-          .dropdown-submenu:hover > a:after {
-            border-left-color: #fff;
-          }
-          .dropdown-submenu.pull-left {
-            float: none;
-          }
-          .dropdown-submenu.pull-left > .dropdown-menu {
-            left: -100%;
-            margin-left: 10px;
-            border-radius: 6px 0 6px 6px;
-          }
-          /* Caret styling for right-facing arrows */
-          .caret-right {
-            border-left: 4px solid;
-            border-top: 4px solid transparent;
-            border-bottom: 4px solid transparent;
-          }
-          /* --- REPLACE/UPDATE NAVBAR / DROPDOWN Z-INDEX RULES WITH THIS --- */
-/* Keep the navbar positioned above other content */
-.navbar, .navbar.navbar-default {
-  position: relative !important;
-  z-index: 2050 !important; /* navbar base layer */
-}
-
-/* Dropdown menus (including nested submenus) must be above navbar and content */
-.navbar .dropdown-menu,
-.navbar .dropdown-menu .dropdown-menu,
-.dropdown-submenu > .dropdown-menu {
-  position: absolute !important;
-  min-width: 200px; /* keep your min-width */
-  z-index: 2060 !important; /* dropdowns above the navbar */
-}
-
-/* Make sure tab panels / main content sit underneath the dropdowns */
-.tab-content, .tab-pane, .container-fluid {
-  position: relative;
-  z-index: 1;
-}
-
-
-
-          .navbar .dropdown-menu .glyphicon {
-            margin-right: 8px;
-            color: #666;
-          }
-          .navbar .dropdown-menu a:hover .glyphicon {
-            color: #333;
-          }
-        "))
-
+    "))
     ),
 
     tags$script(HTML("
@@ -185,12 +94,12 @@ app_ui <- function(request) {
                                          tags$li(class = "divider"),
                                          # Save Project
                                          tags$li(
-                                           tags$a(
-                                             href = "#",
-                                             id = "save_project_btn",
-                                             onclick = "Shiny.setInputValue('save_project_btn', Date.now());",
-                                             tags$span(class = "glyphicon glyphicon-floppy-disk"),
-                                             " ", iphra_txt("Save Project")
+                                           shiny::downloadLink(
+                                             "save_project_btn",
+                                             label = tagList(
+                                               tags$span(class = "glyphicon glyphicon-floppy-disk"),
+                                               " ", iphra_txt("Save Project")
+                                             )
                                            )
                                          ),
                                          # Save Project As
@@ -201,6 +110,12 @@ app_ui <- function(request) {
                                              onclick = "Shiny.setInputValue('save_project_as_btn', Date.now());",
                                              tags$span(class = "glyphicon glyphicon-floppy-save"),
                                              " ", iphra_txt("Save Project As...")
+                                           ),
+                                           # Hidden download link - clicked programmatically (via shinyjs::runjs)
+                                           # once the user confirms a project name in the Save As modal.
+                                           tags$div(
+                                             style = "display:none;",
+                                             shiny::downloadLink("save_project_as_download", label = NULL)
                                            )
                                          ),
                                          tags$li(class = "divider"),
@@ -816,6 +731,15 @@ app_ui <- function(request) {
         # ── 5. Data Analysis Plan ─────────────────────────────────────────────
         tabPanel(iphra_txt("Data Analysis Plan"),
           mod_analysis_dap_ui("analysis_dap")
+        ),
+
+        # ── 6. Progress Dashboard ─────────────────────────────────────────────
+        tabPanel(iphra_txt("Progress Dashboard"),
+          mod_data_master_ui("data_master"),
+          mod_cleaning_log_master_ui("cleaning_log_master"),
+          mod_quality_master_ui("quality_master"),
+          mod_analysis_master_ui("analysis_master"),
+          mod_tools_master_ui("tools_master")
         )
       )
     ),

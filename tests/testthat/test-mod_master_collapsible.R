@@ -27,3 +27,21 @@ test_collapsible_ui(mod_analysis_master_ui, "mod_analysis_master_ui")
 test_collapsible_ui(mod_tools_master_ui, "mod_tools_master_ui")
 test_collapsible_ui(mod_cleaning_log_master_ui, "mod_cleaning_log_master_ui")
 test_collapsible_ui(mod_data_master_ui, "mod_data_master_ui")
+
+# Regression check: after genericizing checkbox_status (no longer a
+# hardcoded key list), mod_data_master_server's status table must still
+# correctly reflect whatever flags are actually registered/set.
+test_that("mod_data_master_server's status table reflects registered checkbox flags", {
+  shiny::testServer(mod_data_master_server, {
+    iphra_init_session(session)
+    shiny::isolate({
+      iphra_register_progress("data", c("household_data_imported", "roster_data_imported"), session)
+      iphra_set_checkbox_status("data", "household_data_imported", TRUE, session)
+    })
+    session$flushReact()
+
+    html <- paste(as.character(output$status_table), collapse = " ")
+    expect_true(grepl("Household Data", html))
+    expect_true(grepl("Roster Data", html))
+  })
+})

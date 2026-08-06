@@ -1,5 +1,12 @@
-#' quality_nut UI Function
-#' @noRd
+#' Nutrition Quality Checks UI
+#'
+#' @description UI for running and reviewing nutrition-sector quality-check
+#'   analytics.
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_quality_nut_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -92,26 +99,20 @@ mod_quality_nut_ui <- function(id) {
 }
 
 
-#' quality_nut Server Functions
-#' @noRd
+#' Nutrition Quality Checks Server
+#'
+#' @description Runs nutrition-sector analytics/quality checks against the
+#'   standardized household data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_quality_nut_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(ui = "", type = "default", ...) {
-        if (identical(type, "error")) old_fn(ui, type = type, ...)
-        invisible(NULL)
-      }, envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
-    }
+    iphra_register_progress("quality", "nutrition_quality_complete", session)
 
     nut_analytics_obj <- reactiveVal(NULL)
 
@@ -215,17 +216,20 @@ mod_quality_nut_server <- function(id) {
 
         result <- iphra_try_step({
           quality_state$message <- paste0("Generating Nutrition analytics from '", stage, "' data...")
-          nut_an <- with_silent_notify(nut_obj$generate_data_analytics(stage = stage, type = "nutrition"))
+          nut_an <- iphra_with_silent_notify(session,
+            nut_obj$generate_data_analytics(stage = stage, type = "nutrition"),
+            keep_errors = TRUE
+          )
           iphra_assert(!is.null(nut_an), "generate_data_analytics() returned NULL.")
 
           quality_state$message <- "Step 1/3: run_analysis()..."
-          with_silent_notify(nut_an$run_analysis())
+          iphra_with_silent_notify(session, nut_an$run_analysis(), keep_errors = TRUE)
 
           quality_state$message <- "Step 2/3: run_quality_checks()..."
-          with_silent_notify(nut_an$run_quality_checks())
+          iphra_with_silent_notify(session, nut_an$run_quality_checks(), keep_errors = TRUE)
 
           quality_state$message <- "Step 3/3: run_outputs()..."
-          with_silent_notify(nut_an$run_outputs())
+          iphra_with_silent_notify(session, nut_an$run_outputs(), keep_errors = TRUE)
 
           quality_state$score     <- tryCatch(nut_an$overall_score / 100, error = function(e) NA_real_)
           quality_state$generated <- TRUE

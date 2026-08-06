@@ -1,5 +1,12 @@
-#' cleaning_log_main UI Function
-#' @noRd
+#' Cleaning Log UI
+#'
+#' @description UI for generating and reviewing the household data cleaning
+#'   log.
+#'
+#' @param id Module namespace id.
+#'
+#' @return A `shiny.tag.list` UI definition.
+#' @export
 mod_cleaning_log_main_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -90,11 +97,20 @@ mod_cleaning_log_main_ui <- function(id) {
 }
 
 
-#' cleaning_log_main Server Functions
-#' @noRd
+#' Cleaning Log Server
+#'
+#' @description Generates the household data cleaning log and runs the
+#'   cleaning step against the validated/standardized data.
+#'
+#' @param id Module namespace id.
+#'
+#' @return No return value; sets up reactive server logic as a side effect.
+#' @export
 mod_cleaning_log_main_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+
+    iphra_register_progress("cleaning", "main_cleaning_complete", session)
 
     # ── Debug log ─────────────────────────────────────────────────────────────
     debug_log <- reactiveVal(character(0))
@@ -108,21 +124,6 @@ mod_cleaning_log_main_server <- function(id) {
       if (length(msgs) == 0) cat("(no steps run yet)\n")
       else cat(paste(msgs, collapse = "\n"), "\n")
     })
-
-    # ── Helper: suppress all showNotification calls during bulk operations ───────
-    # Directly replaces shiny::showNotification with a no-op for the duration,
-    # then restores it. Catches notifications from phr internals too.
-    with_silent_notify <- function(expr) {
-      shiny_ns <- asNamespace("shiny")
-      old_fn   <- get("showNotification", envir = shiny_ns)
-      unlockBinding("showNotification", shiny_ns)
-      assign("showNotification", function(...) invisible(NULL), envir = shiny_ns)
-      on.exit({
-        assign("showNotification", old_fn, envir = shiny_ns)
-        lockBinding("showNotification", shiny_ns)
-      }, add = TRUE)
-      force(expr)
-    }
 
     # ── Pipeline state ────────────────────────────────────────────────────────
     ps <- reactiveValues(
@@ -202,7 +203,7 @@ mod_cleaning_log_main_server <- function(id) {
       dbg("Calling generate_cleaning_log() with notification suppression...")
 
       err <- tryCatch({
-        with_silent_notify(
+        iphra_with_silent_notify(session,
           hh_obj$generate_cleaning_log(stage = "standardized", overwrite = TRUE)
         )
         NULL

@@ -51,33 +51,10 @@ mod_data_master_server <- function(id){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
 
-    # Reactive expression to get current status
+    # Reactive expression to get current status - reflects whatever flags
+    # have actually been registered (see iphra_register_progress()).
     data_status <- shiny::reactive({
-      # Access checkbox status to create reactive dependency
-      checkbox_status <- iphra_get_checkbox_status(session)
-      data <- checkbox_status$data
-
-      # Create status list from reactive values
-      list(
-        household_data_imported = isTRUE(data$household_data_imported),
-        roster_data_imported = isTRUE(data$roster_data_imported),
-        mortality_data_imported = isTRUE(data$mortality_data_imported),
-        nutrition_data_imported = isTRUE(data$nutrition_data_imported),
-        woman_data_imported = isTRUE(data$woman_data_imported),
-        health_data_imported = isTRUE(data$health_data_imported),
-        water_data_imported = isTRUE(data$water_data_imported),
-        fsl_kii_data_imported = isTRUE(data$fsl_kii_data_imported),
-        health_kii_data_imported = isTRUE(data$health_kii_data_imported),
-        nut_kii_data_imported = isTRUE(data$nut_kii_data_imported),
-        wash_kii_data_imported = isTRUE(data$wash_kii_data_imported),
-        community_kii_data_imported = isTRUE(data$community_kii_data_imported),
-        community_obs_data_imported = isTRUE(data$community_obs_data_imported),
-        healthfacility_obs_data_imported = isTRUE(data$healthfacility_obs_data_imported),
-        nutfacility_obs_data_imported = isTRUE(data$nutfacility_obs_data_imported),
-        water_obs_data_imported = isTRUE(data$water_obs_data_imported),
-        latrine_obs_data_imported = isTRUE(data$latrine_obs_data_imported),
-        livelihoods_obs_data_imported = isTRUE(data$livelihoods_obs_data_imported)
-      )
+      iphra_get_checkbox_category("data", session)
     })
 
     # Render the status table
