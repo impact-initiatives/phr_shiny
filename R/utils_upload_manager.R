@@ -5,9 +5,9 @@
 # Shared mechanism for modules that let a user upload one or more CSV/Excel
 # files, pick a sheet for multi-sheet workbooks, preview the data, and end up
 # with a named `reactiveValues` store of data frames keyed by "slot" (e.g.
-# "household", "roster"). Originally built for mod_data_household.R; kept
-# generic so future import modules (KII, observations, ...) can reuse it by
-# supplying their own slot definitions instead of duplicating this logic.
+# "household", "roster"). Used by mod_data_household.R; any other import
+# module (KII, observations, ...) can reuse it by supplying its own slot
+# definitions instead of duplicating this logic.
 #
 # ────────────────────────────────────────────────────────────────────────────────
 

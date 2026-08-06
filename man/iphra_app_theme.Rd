@@ -12,8 +12,6 @@ A `shiny.tag.list` to place inside `tags$head()`.
 \description{
 Shared CSS for the app-wide compact layout and navbar/dropdown-menu
 chrome styling, as a drop-in include for `app_ui()`'s `tags$head()`.
-Deliberately scoped to the styling that was previously unreusable inline
-HTML in `app_ui()` - it does not touch the ad hoc `style = "..."`
-attributes scattered through individual modules, which is separate,
-larger scope.
+Covers the app's shared chrome only - it does not touch the ad hoc
+`style = "..."` attributes scattered through individual modules.
 }

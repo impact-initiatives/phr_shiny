@@ -3,9 +3,8 @@
 # ────────────────────────────────────────────────────────────────────────────────
 #
 # Shared helpers for the app's "chrome" (navbar menus, placeholder menu
-# items). Originally built to de-duplicate the ~20 near-identical
-# observeEvent blocks in app_server.R for File/Edit/View/Export/Help menu
-# items that aren't implemented yet.
+# items) - one call wires the observeEvent/notification/log pattern used by
+# File/Edit/View/Export/Help menu items that aren't implemented yet.
 #
 # ────────────────────────────────────────────────────────────────────────────────
 

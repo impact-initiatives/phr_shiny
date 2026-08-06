@@ -131,8 +131,8 @@ mod_data_household_server <- function(id) {
     needs_deaths    <- function(s) "mortality" %in% s
 
     # ── Upload slot definitions (fed to the shared upload manager) ──────────
-    # No sector selected yet -> no slots at all (matches the original "select
-    # at least one sector first" gate; the household slot is not exempt).
+    # No sector selected yet -> no slots at all; the household slot is not
+    # exempt, so nothing renders until the user picks at least one sector.
     .household_slot_defs <- function(s) {
       if (is.null(s) || length(s) == 0) return(list())
 
