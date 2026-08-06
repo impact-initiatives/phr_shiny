@@ -4,7 +4,7 @@
 #
 # Shared CSS for the app-wide compact layout and navbar/dropdown-menu chrome
 # styling. Originally inline HTML baked into app_ui() - moved here verbatim
-# so a future app importing iphRa's modules can drop in the same
+# so a future app importing phrshiny's modules can drop in the same
 # look-and-feel via a single tags$head() include instead of copy-pasting it.
 #
 # ────────────────────────────────────────────────────────────────────────────────

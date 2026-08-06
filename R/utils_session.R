@@ -109,7 +109,7 @@ IPHRASession <- R6::R6Class(
       private$.state <- list()
       private$.metadata <- list(
         app_version = tryCatch(
-          as.character(utils::packageVersion("iphRa")),
+          as.character(utils::packageVersion("phrshiny")),
           error = function(e) "0.0.0.9000"
         ),
         r_version = R.version.string

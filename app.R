@@ -43,4 +43,4 @@ if (.need_phr) {
 
 pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
 options(golem.app.prod = TRUE)
-iphRa::run_app()
+phrshiny::run_app()

@@ -403,7 +403,7 @@ remove_row <- function(rv,
   # Don't remove if only one row remains for this group
   if (length(idx) <= 1) {
     # Log skip only if verbose/debug logging is enabled
-    if (isTRUE(getOption("iphRa.verbose", FALSE))) {
+    if (isTRUE(getOption("phrshiny.verbose", FALSE))) {
       message(sprintf("[remove_row] Skipped - only one row remains for '%s'", group_value))
     }
     return(invisible(rv))
