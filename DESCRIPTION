@@ -1,39 +1,25 @@
-Package: iphRa
-Title: Integrated Public Health Risk Assessment Application
+Package: phrshiny
+Title: Reusable Shiny Components for Public Health Resources Applications
 Version: 0.0.0.9000
 Authors@R: 
     person(given = "Saeed",
            family = "Rahman",
            role = c("aut", "cre"),
            email = "saeed.rahman@reach-initiative.org")
-Description: A Shiny application for conducting Integrated Public Health Risk 
-    Assessments (IPHRA). Provides tools for survey design, data collection 
-    monitoring, quality assurance, data cleaning, analysis, and reporting for 
-    multi-sectoral humanitarian health assessments covering food security, 
-    WASH, health, nutrition, and mortality.
+Description: Reusable Shiny modules, UI components, helpers and static assets
+    shared by applications built on the 'phr' and 'phrutils' packages.
 License: CC BY 4.0
 Imports:
-    config,
-    dplyr,
-    ggplot2,
-    golem,
-    jsonlite,
-    pkgload,
-    R6,
-    readxl,
+    htmltools,
+    phrutils,
     rhandsontable,
-    shiny,
-    sortable,
-    tools,
-    zip
+    rlang,
+    shiny
 Remotes:
-    martivit/public_health_resources
+    impact-initiatives/public_health_resources
 Encoding: UTF-8
-LazyData: true
+Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Suggests: 
-    spelling,
-    testthat (>= 3.0.0),
-    mockr
+    testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Language: en-US
