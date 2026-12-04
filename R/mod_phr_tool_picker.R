@@ -48,6 +48,7 @@ mod_phr_tool_picker_ui <- function(id) {
 #' @rdname mod_phr_tool_picker
 #' @export
 mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label = role) {
+  force(id); force(role); force(present_field); force(bank_tool); force(label)
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
     protocol_r <- phr_get_module_reactive("protocol", session)

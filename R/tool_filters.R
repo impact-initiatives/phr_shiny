@@ -13,6 +13,10 @@
 #' @export
 phr_save_tool_field <- function(tool, field, value) {
   if (is.null(tool)) return(invisible(NULL))
+  if (!is.function(tool[["set"]])) {
+    stop(sprintf("Tool object of class <%s> has no set() method.",
+                 paste(class(tool), collapse = "/")), call. = FALSE)
+  }
 
   if (!startsWith(field, "..")) field <- paste0("..", field)
   tool$set(field = field, value = as.character(value %||% character(0)))
