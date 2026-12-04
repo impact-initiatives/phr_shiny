@@ -12,7 +12,8 @@
 #'
 #' @export
 phr_save_tool_field <- function(tool, field, value) {
-  if (is.null(tool)) return(invisible(NULL))
+  # `protocol$tools[[role]]` is NULL, or an empty list, until the tool is added
+  if (is.null(tool) || (is.list(tool) && length(tool) == 0)) return(invisible(NULL))
   if (!is.function(tool[["set"]])) {
     stop(sprintf("Tool object of class <%s> has no set() method.",
                  paste(class(tool), collapse = "/")), call. = FALSE)
