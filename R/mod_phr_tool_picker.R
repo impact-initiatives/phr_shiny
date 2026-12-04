@@ -61,10 +61,8 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
 
       tool <- tools[[role, exact = TRUE]]
 
-      # A missing role or empty placeholder is "no tool"
-      if (is.null(tool) || (is.list(tool) && length(tool) == 0)) return(NULL)
-
-      tool
+      # A missing role or a plain list placeholder is "no tool"
+      if (phr_is_tool(tool)) tool else NULL
     }
 
     all_indicators <- shiny::reactive({
@@ -167,12 +165,13 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
     for (f in filter_spec) local({
       f <- f
       shiny::observeEvent(input[[f$input]], {
-        protocol_r()$set(field = "tools", role = role,
-                         member = paste0("..selected_", f$plural), value = input[[f$input]])
-        protocol_r()$set(field = "tools", role = role,
-                         member = paste0("..available_", f$plural),
-                         value = sort(unique(objective_filters_r()[[f$col]])))
-        phr_save_tool_field(get_tool(), paste0("selected_", f$plural), input[[f$input]])
+        # Writing through `protocol$set(field = "tools", role = , member = )`
+        # would create a list placeholder for a tool that was never added.
+        tool <- get_tool()
+        if (is.null(tool)) return()
+        phr_save_tool_field(tool, paste0("selected_", f$plural), input[[f$input]])
+        phr_save_tool_field(tool, paste0("available_", f$plural),
+                            sort(unique(objective_filters_r()[[f$col]])))
       }, ignoreNULL = FALSE)
     })
 

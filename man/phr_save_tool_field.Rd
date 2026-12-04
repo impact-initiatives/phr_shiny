@@ -17,6 +17,6 @@ phr_save_tool_field(tool, field, value)
 Helper used by each tool module's \code{observeEvent(input$sector_filter, ...)}
 (and equivalents for pillar / sub-pillar) to write the current filter
 selection onto the corresponding public field of a \code{phr} Tool object.
-Guards against a \code{NULL} tool (e.g. before the tool has been added to the
-protocol).
+Does nothing when \code{tool} is not a Tool object (\code{NULL}, or a plain list
+placeholder, e.g. before the tool has been added to the protocol).
 }

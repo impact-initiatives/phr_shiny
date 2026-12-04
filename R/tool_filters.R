@@ -1,10 +1,16 @@
+# TRUE for a Tool object exposing `set()`. `protocol$tools[[role]]` is NULL,
+# or a plain list, until the tool is added.
+phr_is_tool <- function(tool) {
+  (is.environment(tool) || is.list(tool)) && is.function(tool[["set"]])
+}
+
 #' @title Save a filter selection onto a Tool
 #' @description
 #' Helper used by each tool module's `observeEvent(input$sector_filter, ...)`
 #' (and equivalents for pillar / sub-pillar) to write the current filter
 #' selection onto the corresponding public field of a `phr` Tool object.
-#' Guards against a `NULL` tool (e.g. before the tool has been added to the
-#' protocol).
+#' Does nothing when `tool` is not a Tool object (`NULL`, or a plain list
+#' placeholder, e.g. before the tool has been added to the protocol).
 #'
 #' @param tool The `phr` Tool R6 object stored on the protocol, or `NULL`.
 #' @param field The public field name to update (e.g. `"selected_sectors"`).
@@ -12,12 +18,7 @@
 #'
 #' @export
 phr_save_tool_field <- function(tool, field, value) {
-  # `protocol$tools[[role]]` is NULL, or an empty list, until the tool is added
-  if (is.null(tool) || (is.list(tool) && length(tool) == 0)) return(invisible(NULL))
-  if (!is.function(tool[["set"]])) {
-    stop(sprintf("Tool object of class <%s> has no set() method.",
-                 paste(class(tool), collapse = "/")), call. = FALSE)
-  }
+  if (!phr_is_tool(tool)) return(invisible(NULL))
 
   if (!startsWith(field, "..")) field <- paste0("..", field)
   tool$set(field = field, value = as.character(value %||% character(0)))
