@@ -23,7 +23,7 @@ where \code{cells} are \code{\link[=phr_status_dot]{phr_status_dot()}}s (or any 
 \item{vertical}{Rotate the column headers (for long names).}
 }
 \value{
-A \link[shiny:tag]{shiny::tag}.
+A \link[shiny:reexports]{shiny::tag}.
 }
 \description{
 Status dots and tables

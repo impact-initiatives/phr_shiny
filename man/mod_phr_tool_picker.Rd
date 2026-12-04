@@ -24,7 +24,7 @@ has been added to the protocol (e.g. \code{".tool_household"}).}
 \item{label}{Human-readable tool label used in log messages.}
 }
 \value{
-\code{mod_phr_tool_picker_ui()} a \link[shiny:tagList]{shiny::tagList}; the server returns
+\code{mod_phr_tool_picker_ui()} a \link[shiny:reexports]{shiny::tagList}; the server returns
 \code{NULL} invisibly.
 }
 \description{

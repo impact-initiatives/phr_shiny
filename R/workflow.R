@@ -168,6 +168,28 @@ phr_session_rv <- function(session, name, init = NULL) {
   ud[[name]]
 }
 
+#' Names of datasets marked as standardization-complete
+#'
+#' Session-shared reactive value used by the standardization module and the
+#' workflow status.
+#' @param session Shiny session.
+#' @return A [shiny::reactiveVal] holding a character vector.
+#' @export
+phr_std_complete_rv <- function(session) {
+  phr_session_rv(session, "std_complete", character(0))
+}
+
+#' Names of datasets marked as quality-checks-complete
+#'
+#' Session-shared reactive value used by the quality module and the workflow
+#' status.
+#' @param session Shiny session.
+#' @return A [shiny::reactiveVal] holding a character vector.
+#' @export
+phr_quality_complete_rv <- function(session) {
+  phr_session_rv(session, "quality_complete", character(0))
+}
+
 #' Run the workflow engine\n#'\n#' Registers the
 #'   tab titles, placeholder panels, sidebar status message
 #'   (`phr_step_status`), `phr_guidance` banner, `phr_project_status` header
