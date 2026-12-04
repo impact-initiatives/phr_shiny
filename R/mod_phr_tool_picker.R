@@ -54,8 +54,17 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
     protocol_r <- phr_get_module_reactive("protocol", session)
     origin <- paste0(label, ": ", phrutils::phr_txt("Selection Sync"))
     get_tool <- function() {
-      tool <- protocol_r()$tools[[role]]
-      if (is.list(tool) && length(tool) == 0) NULL else tool
+      tools <- protocol_r()$tools
+
+      # tools is an empty list() on a fresh Protocol; nothing to look up yet
+      if (is.null(tools) || length(tools) == 0) return(NULL)
+
+      tool <- tools[[role, exact = TRUE]]
+
+      # A missing role or empty placeholder is "no tool"
+      if (is.null(tool) || (is.list(tool) && length(tool) == 0)) return(NULL)
+
+      tool
     }
 
     all_indicators <- shiny::reactive({
