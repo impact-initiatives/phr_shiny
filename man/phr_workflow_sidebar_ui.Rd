@@ -12,7 +12,7 @@ phr_workflow_sidebar_ui(workflow, label = "Workflow steps")
 \item{label}{Accessible label of the navigation landmark.}
 }
 \value{
-A \link[shiny:reexports]{shiny::tag}.
+A \link[shiny:tag]{shiny::tag}.
 }
 \description{
 Renders the step sidebar. Its links drive the (visually hidden) navbar

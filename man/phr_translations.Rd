@@ -55,7 +55,7 @@ display labels).}
 }
 \value{
 \code{phr_translations_register()} returns \code{TRUE}/\code{FALSE} invisibly;
-\code{phr_language_selector()} a \link[shiny:reexports]{shiny::tag}; \code{phr_lang_server()} a reactive.
+\code{phr_language_selector()} a \link[shiny:tag]{shiny::tag}; \code{phr_lang_server()} a reactive.
 }
 \description{
 Helpers that wire an app into the \code{phrutils} translation system.

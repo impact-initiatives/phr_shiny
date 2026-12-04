@@ -68,7 +68,7 @@ phr_button(
 \item{variant}{One of "primary", "secondary", "ghost".}
 }
 \value{
-A \link[shiny:reexports]{shiny::tag} object.
+A \link[shiny:tag]{shiny::tag} object.
 }
 \description{
 Reusable, module-independent UI building blocks styled by
