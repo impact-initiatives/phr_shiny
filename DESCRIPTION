@@ -10,16 +10,33 @@ Description: Reusable Shiny modules, UI components, helpers and static assets
     shared by applications built on the 'phr' and 'phrutils' packages.
 License: CC BY 4.0
 Imports:
+    dplyr,
+    DT,
+    flextable,
     htmltools,
+    htmlwidgets,
+    leaflet,
+    phr,
     phrutils,
+    R6,
+    readxl,
     rhandsontable,
     rlang,
-    shiny
+    shiny,
+    shinyBS,
+    shinydashboard,
+    shinyWidgets,
+    sf,
+    sortable,
+    tibble,
+    writexl,
+    zip
 Remotes:
-    impact-initiatives/public_health_resources
+    impact-initiatives/public_health_resources,
+    impact-initiatives/phrutils
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

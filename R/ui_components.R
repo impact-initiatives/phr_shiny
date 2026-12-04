@@ -10,7 +10,6 @@
 #' @param class Additional CSS classes.
 #' @return A [shiny::tag] object.
 #' @import shiny
-#' @name phr_components
 NULL
 
 phr_cls <- function(base, class = NULL) paste(c(base, class), collapse = " ")

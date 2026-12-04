@@ -99,3 +99,13 @@
 .phr-btn--secondary:hover, .phr-btn--secondary:focus { background: var(--phr-teal-tint); color: var(--phr-teal-dark); }
 .phr-btn--ghost { background: transparent; border-color: transparent; color: var(--phr-charcoal); }
 .phr-btn--ghost:hover, .phr-btn--ghost:focus { background: var(--phr-ivory); color: var(--phr-ink); }
+
+/* Language switcher */
+.phr-language-switcher .form-group { margin-bottom: 0; }
+.phr-language-switcher select { padding: 2px 6px; }
+
+.phr-preset-btn { display: block; width: 100%; margin: 0 0 6px 0; white-space: normal; }
+
+.phr-goals-preset-btn { font-size: 11px; padding: 5px 6px; }
+.phr-goals-lists > [class*="col-sm-"] { padding-left: 5px; padding-right: 5px; }
+.phr-goals-lists .rank-list-item { font-size: 12px; }

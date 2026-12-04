@@ -12,7 +12,7 @@ phr_use_assets <- function() {
     shiny::tags$link(rel = "stylesheet", href = "phrshiny/css/tokens.css"),
     shiny::tags$link(rel = "stylesheet", href = "phrshiny/css/phr-components.css"),
     lapply(
-      c("phr-heavy-lock.js", "phr-import.js", "phr-sidebar.js", "phr-svg-export.js"),
+      c("phr-heavy-lock.js", "phr-import.js", "phr-shell.js", "phr-sidebar.js", "phr-svg-export.js"),
       function(f) shiny::tags$script(src = file.path("phrshiny/js", f))
     )
   )

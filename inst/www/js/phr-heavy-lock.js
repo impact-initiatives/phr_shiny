@@ -1,7 +1,7 @@
-// Heavy-process buttons (.iphra-heavy): once one is clicked, disable them all
+// Heavy-process buttons (.phr-heavy): once one is clicked, disable them all
 // until the server is idle again, so extra clicks cannot queue up.
 (function () {
-  var SELECTOR = ".iphra-heavy";
+  var SELECTOR = ".phr-heavy";
 
   function setLocked(locked) {
     document.querySelectorAll(SELECTOR).forEach(function (el) {
