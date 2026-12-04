@@ -53,7 +53,10 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
     ns <- session$ns
     protocol_r <- phr_get_module_reactive("protocol", session)
     origin <- paste0(label, ": ", phrutils::phr_txt("Selection Sync"))
-    get_tool <- function() protocol_r()$tools[[role]]
+    get_tool <- function() {
+      tool <- protocol_r()$tools[[role]]
+      if (is.list(tool) && length(tool) == 0) NULL else tool
+    }
 
     all_indicators <- shiny::reactive({
       fw <- protocol_r()$framework
