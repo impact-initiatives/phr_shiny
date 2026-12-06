@@ -18,6 +18,12 @@
 #'   translations lookup), or `NULL`.
 #' @param settings Named list of extra default entries for
 #'   `session$userData$settings`.
+#' @param livelihoods Optional list configuring the livelihoods mapping (see
+#'   [phr_get_livelihoods_mapping()]): `default_mapping`, a data frame with
+#'   columns `variable` and `category` (optionally `dataset` and `value`), and
+#'   `categories`, a character vector of valid category names. Apps that do
+#'   not use the mapping leave it `NULL`; the "Customize Livelihoods" menu
+#'   editor is only registered when it is set.
 #' @param alias_module Module name whose reactive signal is exposed as
 #'   `session$userData$indicator_bank_version` (backward-compatible alias), or
 #'   `NULL` for none.
@@ -28,14 +34,24 @@ NULL
 .phr_state$app_package <- NULL
 .phr_state$settings <- list()
 .phr_state$alias_module <- NULL
+.phr_state$livelihoods <- NULL
 
 #' @rdname phr_session_state
 #' @export
 phr_configure_session <- function(app_package = NULL, settings = list(),
-                                  alias_module = NULL) {
+                                  alias_module = NULL, livelihoods = NULL) {
   .phr_state$app_package <- app_package
   .phr_state$settings <- settings
   .phr_state$alias_module <- alias_module
+  if (!is.null(livelihoods)) {
+    stopifnot(is.list(livelihoods),
+              is.data.frame(livelihoods$default_mapping),
+              any(c("variable", "strategy") %in% names(livelihoods$default_mapping)),
+              "category" %in% names(livelihoods$default_mapping),
+              is.character(livelihoods$categories))
+    livelihoods$default_mapping <- phr_livelihoods_normalize(livelihoods$default_mapping)
+  }
+  .phr_state$livelihoods <- livelihoods
   invisible(NULL)
 }
 

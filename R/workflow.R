@@ -190,6 +190,19 @@ phr_quality_complete_rv <- function(session) {
   phr_session_rv(session, "quality_complete", character(0))
 }
 
+#' Planning completion flag
+#'
+#' Session-shared reactive value used by the planning sample size module (its
+#' "Mark Complete" buttons) and the workflow status.
+#' @param session Shiny session.
+#' @param which Which planning tab: `"size"` or `"sampling"`.
+#' @return A [shiny::reactiveVal] holding a logical.
+#' @export
+phr_planning_complete_rv <- function(session, which = c("size", "sampling")) {
+  which <- match.arg(which)
+  phr_session_rv(session, paste0("planning_", which, "_complete"), FALSE)
+}
+
 #' Run the workflow engine\n#'\n#' Registers the
 #'   tab titles, placeholder panels, sidebar status message
 #'   (`phr_step_status`), `phr_guidance` banner, `phr_project_status` header

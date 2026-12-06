@@ -409,6 +409,32 @@ PHRSession <- R6::R6Class(
     },
 
     #' @description
+    #' Get the livelihoods mapping stored in the project (see
+    #' [phr_get_livelihoods_mapping()] for the columns).
+    #' @return A data frame, or `NULL` when the project has none (the app
+    #'   default then applies).
+    get_livelihoods_mapping = function() {
+      private$..livelihoods_mapping
+    },
+
+    #' @description
+    #' Store the livelihoods mapping in the project; it is saved and restored
+    #' with the project file.
+    #' @param mapping A data frame, or `NULL` to clear it (revert to the app
+    #'   default).
+    #' @return Invisibly returns self.
+    set_livelihoods_mapping = function(mapping) {
+      phrutils::phr_assert(
+        is.null(mapping) || is.data.frame(mapping),
+        message = private$..phr_txt("Livelihoods mapping must be a data frame or NULL."),
+        origin = "PHRSession$set_livelihoods_mapping"
+      )
+      private$..livelihoods_mapping <- mapping
+      private$..notify()
+      invisible(self)
+    },
+
+    #' @description
     #' Serialize the session (project metadata, change log and serializable
     #' modules) to a list suitable for `saveRDS()`.
     #' @return Named list.
@@ -436,6 +462,7 @@ PHRSession <- R6::R6Class(
             app_metadata = private$..app_metadata,
             change_log = private$..change_log,
             weight_settings = private$..weight_settings,
+            livelihoods_mapping = private$..livelihoods_mapping,
             modules = private$..modules[names(private$..modules)[keep]]
           )
         },
@@ -527,6 +554,11 @@ PHRSession <- R6::R6Class(
             private$..weight_settings <- data$weight_settings
           } else if (!isTRUE(merge)) {
             private$..weight_settings <- list()
+          }
+          if (is.data.frame(data$livelihoods_mapping)) {
+            private$..livelihoods_mapping <- data$livelihoods_mapping
+          } else if (!isTRUE(merge)) {
+            private$..livelihoods_mapping <- NULL
           }
         },
         step = private$..phr_txt("PHRSession$deserialize - restore metadata"),
@@ -727,6 +759,11 @@ PHRSession <- R6::R6Class(
 
     # @field ..weight_settings Named list (by dataset) of survey-weight inputs.
     ..weight_settings = list(),
+
+    # @field ..livelihoods_mapping Data frame (dataset, variable, value,
+    # category) mapping data columns / values to livelihood categories, or
+    # NULL to use the app default. Saved with the project.
+    ..livelihoods_mapping = NULL,
 
     # @field ..modules Named list of registered module objects.
     ..modules = list(),

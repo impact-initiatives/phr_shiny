@@ -3,8 +3,6 @@
 #' Lets the user build the group / population inputs of
 #' the weighted dataset's `generate_weights()` either from a sampling frame (stored in
 #' the protocol, or loaded from csv / excel) or manually in a table.
-#' @noRd
-
 #' Build `values` / `population` from a data frame of groups and sizes.
 #' Rows are aggregated (summed) per group; blank groups are dropped.
 #' @noRd

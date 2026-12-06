@@ -9,7 +9,6 @@
 #' @param title,label,value,subtitle,text Already-translated strings.
 #' @param class Additional CSS classes.
 #' @return A [shiny::tag] object.
-#' @import shiny
 NULL
 
 phr_cls <- function(base, class = NULL) paste(c(base, class), collapse = " ")
