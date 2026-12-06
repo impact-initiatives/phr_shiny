@@ -11,7 +11,8 @@ phr_shell_server(
   log_prefix = "phr_logs_",
   about = NULL,
   about_title = "About",
-  placeholders = phr_shell_placeholders()
+  placeholders = phr_shell_placeholders(),
+  lang_r = function() "en"
 )
 }
 \arguments{
@@ -28,6 +29,9 @@ returning the written path.}
 
 \item{placeholders}{Named list \verb{input id -> c(message, origin)} of menu
 items that only show a notice. Defaults to \code{\link[=phr_shell_placeholders]{phr_shell_placeholders()}}.}
+
+\item{lang_r}{Reactive returning the active UI language (used by the
+livelihoods editor).}
 }
 \value{
 Invisibly \code{NULL}.
@@ -37,4 +41,9 @@ Registers the menu observers shared by all PHR apps: quick save ("Save
 Project" saves silently to the known path, else opens the hidden shinyFiles
 save dialog), the debug console, the About dialog, and "coming soon"
 notices for menu items that are not implemented yet.
+}
+\details{
+When the app configured \code{livelihoods} in \code{\link[=phr_configure_session]{phr_configure_session()}},
+the menu item with input id \code{customize_livelihoods_btn} opens the
+\code{\link[=mod_phr_livelihoods_server]{mod_phr_livelihoods_server()}} editor.
 }

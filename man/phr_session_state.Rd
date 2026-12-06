@@ -21,7 +21,8 @@
 phr_configure_session(
   app_package = NULL,
   settings = list(),
-  alias_module = NULL
+  alias_module = NULL,
+  livelihoods = NULL
 )
 
 phr_init_session(
@@ -73,6 +74,13 @@ translations lookup), or \code{NULL}.}
 \item{alias_module}{Module name whose reactive signal is exposed as
 \code{session$userData$indicator_bank_version} (backward-compatible alias), or
 \code{NULL} for none.}
+
+\item{livelihoods}{Optional list configuring the livelihoods mapping (see
+\code{\link[=phr_get_livelihoods_mapping]{phr_get_livelihoods_mapping()}}): \code{default_mapping}, a data frame with
+columns \code{variable} and \code{category} (optionally \code{dataset} and \code{value}), and
+\code{categories}, a character vector of valid category names. Apps that do
+not use the mapping leave it \code{NULL}; the "Customize Livelihoods" menu
+editor is only registered when it is set.}
 
 \item{session}{Shiny session object.}
 

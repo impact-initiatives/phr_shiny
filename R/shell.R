@@ -13,11 +13,17 @@
 #' @param about_title Title of the About modal.
 #' @param placeholders Named list `input id -> c(message, origin)` of menu
 #'   items that only show a notice. Defaults to [phr_shell_placeholders()].
+#' @param lang_r Reactive returning the active UI language (used by the
+#'   livelihoods editor).
+#' @details When the app configured `livelihoods` in [phr_configure_session()],
+#'   the menu item with input id `customize_livelihoods_btn` opens the
+#'   [mod_phr_livelihoods_server()] editor.
 #' @return Invisibly `NULL`.
 #' @export
 phr_shell_server <- function(input, session, save_project, log_prefix = "phr_logs_",
                              about = NULL, about_title = "About",
-                             placeholders = phr_shell_placeholders()) {
+                             placeholders = phr_shell_placeholders(),
+                             lang_r = function() "en") {
   notice <- function(msg, origin, type = "message") {
     phrutils::phr_try({
       shiny::showNotification(phrutils::phr_txt(msg), type = type)
@@ -83,6 +89,13 @@ phr_shell_server <- function(input, session, save_project, log_prefix = "phr_log
     "log_viewer", get_session = phr_get_session, file_prefix = log_prefix,
     open = function() input$debug_toggle
   )
+
+  if (!is.null(.phr_state$livelihoods)) {
+    mod_phr_livelihoods_server(
+      "livelihoods", lang_r = lang_r,
+      open = function() input$customize_livelihoods_btn
+    )
+  }
 
   if (is.function(about)) {
     shiny::observeEvent(input$about_btn, {

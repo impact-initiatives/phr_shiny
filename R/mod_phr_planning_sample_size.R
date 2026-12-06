@@ -1,0 +1,743 @@
+#' Planning: sample size and sampling module
+#'
+#' Sampling inputs, a set of pluggable sample size calculators (see
+#' [phr_sample_calculator()]), the sample table and the sampling tab (frame
+#' import, validation, sample draw and export). The calculators and the
+#' protocol module are parameters, so an application can supply its own.
+#'
+#' @param id Module id.
+#' @param calculators Named list of [phr_sample_calculator()] objects. Defaults
+#'   to [phr_default_sample_calculators()]. Pass the same list to the UI and
+#'   the server.
+#' @param lang_r Reactive language code (reserved for translations).
+#' @param protocol_module Session module key holding the `phr::SurveyProtocol`.
+#' @param complete_rv Function `(session, which)` returning the session-shared
+#'   reactiveVal toggled by the "Mark Complete" buttons, `which` being `"size"`
+#'   or `"sampling"`. Defaults to [phr_planning_complete_rv()].
+#' @param seed Seed used when drawing the sample.
+#' @return UI: a [shiny::tagList]. Server: invisible `NULL`.
+#' @name mod_phr_planning_sample_size
+#' @importFrom shiny NS tagList
+NULL
+
+#' @rdname mod_phr_planning_sample_size
+#' @export
+mod_phr_planning_sample_size_ui <- function(id, calculators = phr_default_sample_calculators()) {
+  ns <- NS(id)
+  act_btn <- function(x, color) {
+    tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
+  }
+  cal_choices <- stats::setNames(names(calculators), vapply(calculators, function(x) x$label, ""))
+  cal_panels <- lapply(calculators, function(cal) {
+    column(width = cal$width, class = "phr-calc-col", cal$ui(ns(cal$id)))
+  })
+  tagList(
+
+    shinyjs::useShinyjs(),
+    br(),
+
+
+    # MAIN SPLIT LAYOUT
+
+    fluidRow(
+
+
+      # LEFT SIDE (3/4 WIDTH): Tabset
+
+      column(width = 9,
+
+             tabsetPanel(
+               id = ns("sample_tabs"),
+               type = "tabs",
+
+               # TAB 1: SAMPLE SIZE
+
+               tabPanel(
+                 title = "Sample Size",
+                 br(),
+
+                 # Top-level controls
+                 phr_actions_panel(
+                   label = "Sampling Inputs",
+                 div(
+                   style = "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); grid-template-rows:auto auto; grid-auto-flow:column; column-gap:16px;",
+                   textInput(ns("population_name"), "Population Name:",
+                             value = "Population A", width = "100%"),
+                   div(),
+                   numericInput(ns("total_households"), "Total Households:",
+                                value = 1000, min = 1, width = "100%"),
+                   numericInput(ns("total_population"), "Total Population:",
+                                value = 5000, min = 1, width = "100%"),
+                   selectInput(
+                     ns("sampling_method_site"),
+                     "Site/Cluster Sampling Method:",
+                     choices = c(
+                       "SRS - equal allocation" = "simple_random_even",
+                       "SRS - proportional allocation" = "simple_random_proportional",
+                       "Systematic - equal allocation" = "systematic_even",
+                       "Systematic - proportional allocation" = "systematic_proportional",
+                       "All sites - proportional" = "proportional",
+                       "Cluster (PPS)" = "cluster"
+                     ),
+                     multiple = FALSE,
+                     width = "100%"
+                   ),
+                   selectInput(
+                     ns("sampling_method_hh"),
+                     "Household Sampling Method:",
+                     choices = c(
+                       "SRS" = "simple_random",
+                       "Systematic" = "systematic",
+                       "RLC" = "rlc"
+                     ),
+                     multiple = FALSE,
+                     width = "100%"
+                   ),
+                   numericInput(ns("n_sites"), "Sites to Sample (Non-Cluster):",
+                                value = 6, min = 1, width = "100%"),
+                   shinyWidgets::pickerInput(
+                     ns("sample_to_add"),
+                     "Select Calculation(s) to Add:",
+                     choices = cal_choices,
+                     selected = names(calculators),
+                     multiple = TRUE,
+                     width = "100%",
+                     options = shinyWidgets::pickerOptions(
+                       actionsBox = TRUE,
+                       noneSelectedText = "None selected"
+                     )
+                   ),
+                   div(
+                     style = "display:flex; align-items:flex-end; padding-bottom:15px;",
+                     tagAppendAttributes(
+                       actionButton(ns("add_sample"), "Add Sample", icon = icon("plus")),
+                       class = "phr-act phr-act--blue", style = "height:34px;"
+                     )
+                   ),
+                   div(
+                     style = "display:flex; align-items:flex-end; padding-bottom:15px;",
+                     tagAppendAttributes(
+                       actionButton(ns("complete_size"), "Mark Complete", icon = icon("flag-checkered")),
+                       class = "phr-act phr-act--green", style = "height:34px;"
+                     )
+                   )
+                 )
+                 ),
+                 hr(),
+
+                 # Pluggable calculators
+                 do.call(fluidRow, unname(cal_panels))
+               ),
+
+
+               # TAB 3: SAMPLING
+
+               tabPanel(
+                 title = "Sampling",
+                 br(),
+
+                 phr_actions_panel(
+                   label = "Sampling Controls",
+                   tags$style(HTML(
+                     ".phr-act{width:100%; min-height:34px; font-size:11px; padding:4px 5px;
+                        line-height:1.2; white-space:normal; color:#333; border:1px solid rgba(0,0,0,.15);}
+                      .phr-act--blue{background:#d6e8fa;} .phr-act--teal{background:#d3f0ec;}
+                      .phr-act--purple{background:#e6dcf5;} .phr-act--yellow{background:#fbf0c4;}
+                      .phr-act--orange{background:#fde0c8;} .phr-act--green{background:#d4efd6;}
+                      .phr-act--red{background:#f8d0d0;} .phr-act--grey{background:#e4e7ea;}
+                      .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
+                   )),
+                   div(
+                     style = "width:100%; display:grid; grid-template-columns:repeat(3, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
+                     act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
+                     uiOutput(ns("reserve_btn_ui")),
+                     div(
+                       style = "margin-bottom:-15px;",
+                       numericInput(ns("n_reserves"), NULL, value = 0, min = 0, width = "100%")
+                     ),
+                     act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
+                     act_btn(downloadButton(ns("export_sampling"), "Export Sampling"), "orange"),
+                     act_btn(actionButton(ns("complete_sampling"), "Mark Complete", icon = icon("flag-checkered")), "green")
+                   )
+                 ),
+
+                 br(),
+
+                 div(
+                   class = "phr-sampling-layout",
+
+                   # Left table
+                   div(
+                     class = "phr-sampling-col phr-sampling-col--table",
+                     h4("Imported Sampling Frame", class = "phr-section-title"),
+                     div(
+                       class = "phr-table-frame",
+                       rhandsontable::rHandsontableOutput(ns('sampling_frame'))
+                     )
+                   ),
+
+                   # Right table
+                   div(
+                     class = "phr-sampling-col phr-sampling-col--table",
+                     h4("Sample Results", class = "phr-section-title"),
+                     div(
+                       class = "phr-table-frame",
+                       rhandsontable::rHandsontableOutput(ns('sample_results'))
+                     )
+                   )
+                 )
+               )
+             )
+      ),
+
+
+      # RIGHT SIDE (1/4 WIDTH): Always Visible Table
+
+      column(width = 3, style = "min-width: 300px;",
+             h4("Sample Table", style = "font-size:14px;"),
+
+             fluidRow(
+               column(
+                 6,
+                 selectInput(
+                   ns("remove_target"),
+                   "Select Population:",
+                   choices = NULL,
+                   width = "100%"
+                 )
+               ),
+               column(
+                 6,
+                 br(),
+                 actionButton(
+                   ns("remove_sample"),
+                   "Remove Row",
+                   class = "btn-danger btn-sm",
+                   width = "100%"
+                 )
+               )
+             ),
+
+             div(
+               style = "max-height: 800px; overflow-y: auto;",
+               rhandsontable::rHandsontableOutput(ns("samples_table"))
+             )
+      )
+    )
+  )
+}
+
+#' @rdname mod_phr_planning_sample_size
+#' @export
+mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
+                                                calculators = phr_default_sample_calculators(),
+                                                protocol_module = "protocol",
+                                                complete_rv = phr_planning_complete_rv,
+                                                seed = 987) {
+  moduleServer(id, function(input, output, session) {
+    ns <- session$ns
+
+    protocol_r <- phr_get_module_reactive(protocol_module, session)
+
+    # INITIALIZATION
+
+    updating_dropdown <- reactiveVal(FALSE)  # new flag to prevent re-entry loops
+
+    # Initialize master data frame with all fields
+
+    samples <- reactive({
+      obj <- protocol_r()
+
+      obj$get(
+        field = "sample_object",
+        member = "sample_table"
+      )
+    })
+
+    # samples <- reactive({
+    #   protocol_r()$get(field = "sample_object", member = "sample_table")
+    # })
+
+    sampling_frame_data <- reactive({
+      protocol_r()$get(field = "sampling_frame", member = "..log_df")
+    })
+
+    sample_results_data <- reactive({
+      protocol_r()$get(field = "sampling_frame", member = "drawn_sample_full")
+    })
+
+    # RENDER filtered table for display
+
+    output$samples_table <- rhandsontable::renderRHandsontable({
+
+      tbl <- samples()
+
+      req(tbl, nrow(tbl) > 0)
+
+      # Use stratum_id as column names
+      stratum_names <- tbl$stratum_id
+
+      # Remove stratum_id from data
+      tbl_t <- tbl[, setdiff(names(tbl), "stratum_id"), drop = FALSE]
+
+      # Transpose
+      tbl_t <- as.data.frame(t(tbl_t), stringsAsFactors = FALSE)
+
+      # Set column names from stratum_id
+      colnames(tbl_t) <- stratum_names
+
+      rhandsontable::rhandsontable(
+        tbl_t,
+        readOnly = TRUE,
+        rowHeaders = rownames(tbl_t), rowHeaderWidth = 120
+      )
+
+    })
+
+    # ▶️ OUTPUT - SAMPLING FRAME ####
+    output$sampling_frame <- rhandsontable::renderRHandsontable({
+
+      df <- sampling_frame_data()
+      if (is.null(df)) return(NULL)
+
+      rhandsontable::rhandsontable(
+        df,
+        rowHeaders = NULL,
+        width = "100%",
+        height = 500
+      ) |>
+        rhandsontable::hot_cols(
+          columnSorting = TRUE,
+          stretchH = "all"
+        )
+    })
+
+    # ▶️ OUTPUT - SAMPLE STRATUM TABLE ####
+    output$sample_results <- rhandsontable::renderRHandsontable({
+
+            df <- sample_results_data()
+      if (is.null(df)) {
+                return(NULL)
+      }
+
+            rhandsontable::rhandsontable(
+        df,
+        rowHeaders = NULL,
+        width = "100%",
+        height = 500,
+        readOnly = TRUE   # ← prevents direct editing by user
+      ) |>
+        rhandsontable::hot_cols(
+          columnSorting = TRUE,
+          stretchH = "all"
+        )
+    })
+
+
+    # Calculators: each is a module returning the stratum arguments it adds.
+    ctx <- list(
+      design = reactive(phr_sample_design(input$sampling_method_site)),
+      total_population = reactive(input$total_population),
+      sampling_method = reactive(input$sampling_method_site)
+    )
+    cal_servers <- lapply(calculators, function(cal) cal$server(cal$id, ctx))
+    names(cal_servers) <- names(calculators)
+
+    stratum_calc_args <- function() {
+      selected <- input$sample_to_add
+      args <- lapply(names(calculators), function(nm) {
+        if (nm %in% selected) cal_servers[[nm]]$args() else calculators[[nm]]$unselected_args
+      })
+      unlist(args, recursive = FALSE)
+    }
+
+    observeEvent(input$add_sample, {
+      phrutils::phr_try({
+        args <- c(
+          list(
+            stratum_id = input$population_name,
+            stratum_name = input$population_name,
+            population_size = input$total_population,
+            total_households = input$total_households,
+            sampling_method_site = input$sampling_method_site,
+            sampling_method_hh = input$sampling_method_hh,
+            n_sites = input$n_sites
+          ),
+          stratum_calc_args()
+        )
+        do.call(protocol_r()$call, c(list(field = "sample_object", member = "add_stratum"), args))
+        protocol_r()$call(field = "sample_object", member = "calculate_sample_sizes")
+        phr_touch_module(module_name = "protocol", session = session)
+        phrutils::phr_message("New sample added successfully.", origin = "Sample Module: Add Sample")
+      }, on_error = "warn")
+    })
+
+    # ▶️ OBSERVE - UPDATE POPULATION DROPDOWN ####
+
+    # ---- Sync remove_target dropdown with samples()
+    observeEvent(samples(), {
+      phrutils::phr_try({
+
+        # 1️⃣ VALIDATION
+
+        result <- phrutils::phr_try_step({
+          if (isTRUE(updating_dropdown())) return()
+        updating_dropdown(TRUE)
+        on.exit(updating_dropdown(FALSE), add = TRUE)
+
+        tbl <- samples()
+        if (is.null(tbl) || nrow(tbl) == 0) return(NULL)
+        }, step = "mod_planning_sample_size_server/unknown/Validation")
+        if (phrutils::phr_failed(result)) return(result)
+
+        # 2️⃣ CORE LOGIC
+
+        result <- phrutils::phr_try_step({
+          choices <- unique(tbl$stratum_id)
+        sel <- input$remove_target
+        if (!sel %in% choices) sel <- tail(choices, 1)
+
+        updateSelectInput(
+          session,
+          "remove_target",
+          choices = choices,
+          selected = sel
+        )
+        }, step = "mod_planning_sample_size_server/unknown/Core Logic")
+        if (phrutils::phr_failed(result)) return(result)
+
+
+},
+      on_error = "warn",
+      origin = phrutils::phr_txt("Remove Target Dropdown Sync"),
+      hint = phrutils::phr_txt("Check reactive samples() or input bindings if this fails.")
+      )
+    },
+    ignoreInit = FALSE)
+
+
+    # ▶️ OBSERVE - REMOVE SAMPLE BUTTON ####
+
+    observeEvent(input$remove_sample, {
+      phrutils::phr_try({
+
+        # 1️⃣ VALIDATION ----
+
+        result <- phrutils::phr_try_step({
+          current <- samples()
+        if (is.null(current) || !nrow(current)) {
+          phrutils::phr_warning("No rows to remove.",
+                        origin = "Sample Module: Remove Sample",
+                        hint = "Add a population first.")
+          return(NULL)
+        }
+
+        target <- trimws(input$remove_target %||% "")
+        if (target == "") {
+          phrutils::phr_warning("No population selected to remove.",
+                        origin = "Sample Module: Remove Sample",
+                        hint = "Choose a population name from the dropdown.")
+          return(NULL)
+        }
+        }, step = "mod_planning_sample_size_server/observeEvent_remove_sample/Validation")
+        if (phrutils::phr_failed(result)) return(result)
+
+        # 2️⃣ CORE LOGIC####
+
+        result <- phrutils::phr_try_step({
+
+          protocol_r()$call(
+            field = "sample_object",
+            member = "remove_stratum",
+            strata_name = input$remove_target
+          )
+
+          phr_touch_module(module_name = "protocol", session = session)
+
+        }, step = "mod_planning_sample_size_server/observeEvent_remove_sample/Core Logic")
+        if (phrutils::phr_failed(result)) return(result)
+
+      },
+      on_error = "warn",
+      origin = phrutils::phr_txt("Sample Module: Remove Sample"),
+      hint   = phrutils::phr_txt("Check reactive sample frame or dropdown value if this fails.")
+      )
+    })
+
+
+
+    # ▶️ OBSERVE - IMPORT SAMPLING FRAME ####
+
+    observeEvent(input$import_frame_btn, {
+      showModal(modalDialog(
+        title = "Import Sampling Frame",
+        easyClose = TRUE,
+        p(class = "text-muted",
+          "Choose a CSV or Excel file with columns stratum, psu, population_size and inclusion."),
+        fileInput(ns("import_frame"), label = NULL, accept = c(".csv", ".xlsx", ".xls"), width = "100%"),
+        footer = modalButton("Cancel")
+      ))
+    })
+
+    observeEvent(input$import_frame, {
+
+      phrutils::phr_try({
+
+        req(input$import_frame)
+
+        file_path <- input$import_frame$datapath
+        file_ext  <- tolower(tools::file_ext(input$import_frame$name))
+
+        imported_df <- switch(
+          file_ext,
+          csv = read.csv(
+            file_path,
+            stringsAsFactors = FALSE
+          ),
+          xlsx = as.data.frame(
+            readxl::read_excel(file_path)
+          ),
+          xls = as.data.frame(
+            readxl::read_excel(file_path)
+          ),
+          stop("Unsupported file type.")
+        ) |>
+          dplyr::mutate(
+            inclusion = ifelse(inclusion == "False", FALSE, TRUE))
+
+        # Check required columns
+        required_cols <- c(
+          "stratum",
+          "psu",
+          "population_size",
+          "inclusion"
+        )
+
+        missing_cols <- setdiff(required_cols, names(imported_df))
+
+        if (length(missing_cols) > 0) {
+          phrutils::phr_warning(
+            sprintf(
+              "Missing required columns: %s",
+              paste(missing_cols, collapse = ", ")
+            )
+          )
+          return()
+        }
+
+        # Optional columns must be NA_real_ if present
+        for (col in c("sampled_psu", "allocated_sample")) {
+          if (col %in% names(imported_df)) {
+            imported_df[[col]] <- NA_real_
+          }
+        }
+
+        # ---- Coerce required column types
+
+        imported_df$stratum <- as.character(imported_df$stratum)
+        imported_df$psu <- as.character(imported_df$psu)
+
+        imported_df$population_size <- suppressWarnings(
+          as.numeric(imported_df$population_size)
+        )
+
+        imported_df$inclusion <- dplyr::case_when(
+          imported_df$inclusion %in% c(TRUE, "TRUE", "true", 1, "1") ~ TRUE,
+          imported_df$inclusion %in% c(FALSE, "FALSE", "false", 0, "0") ~ FALSE,
+          TRUE ~ NA
+        )
+
+        # if (any(is.na(imported_df$inclusion))) {
+        #   phrutils::phr_warning(
+        #     "Some values in 'inclusion' could not be converted to logical (TRUE/FALSE)."
+        #   )
+        #   return()
+        # }
+
+        # ---- Validate coercion results
+
+        bad_population_size <- !is.na(imported_df$population_size) &
+          !is.finite(imported_df$population_size)
+
+        if (any(bad_population_size)) {
+          phrutils::phr_warning(
+            "Invalid values detected in 'population_size'. Values could not be converted to numeric."
+          )
+          return()
+        }
+
+        bad_inclusion <- !is.na(imported_df$inclusion) &
+          !imported_df$inclusion %in% c(TRUE, FALSE)
+
+        if (any(bad_inclusion)) {
+          phrutils::phr_warning(
+            "Invalid values detected in 'inclusion'. Values must be coercible to TRUE/FALSE."
+          )
+          return()
+        }
+
+        protocol_r()$set(
+          field = "sampling_frame",
+          member = "..log_df",
+          value = imported_df
+        )
+
+        phr_touch_module(
+          module_name = "protocol",
+          session = session
+        )
+
+      },
+      on_error = "warn",
+      origin = "Sample Module: Import Sampling Frame",
+      hint = "Verify file format and sampling frame structure."
+      )
+
+      removeModal()
+
+    })
+
+
+
+    # ▶️ OBSERVE - RESERVE CLUSTER TOGGLE ####
+    reserves_on <- reactiveVal(FALSE)
+
+    observeEvent(input$toggle_reserves, {
+      reserves_on(!isTRUE(reserves_on()))
+    })
+
+    output$reserve_btn_ui <- renderUI({
+      on <- isTRUE(reserves_on())
+      tagAppendAttributes(
+        actionButton(
+          ns("toggle_reserves"),
+          if (on) "Reserve Clusters: On" else "Reserve Clusters: Off",
+          icon = icon(if (on) "toggle-on" else "toggle-off")
+        ),
+        class = paste("phr-act", if (on) "phr-act--teal" else "phr-act--grey")
+      )
+    })
+
+    observe({
+      shinyjs::toggleState("n_reserves", condition = isTRUE(reserves_on()))
+    })
+
+    # ▶️ OBSERVE - EXPORT SAMPLING ####
+    output$export_sampling <- downloadHandler(
+      filename = function() paste0("sampling_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content = function(file) {
+        get_member <- function(m) {
+          x <- tryCatch(protocol_r()$get(field = "sampling_frame", member = m), error = function(e) NULL)
+          if (is.data.frame(x)) x else data.frame()
+        }
+        writexl::write_xlsx(
+          list(
+            SamplingFrame = get_member("..log_df"),
+            DrawnSample = get_member("drawn_sample"),
+            DrawnSampleFull = get_member("drawn_sample_full")
+          ),
+          path = file
+        )
+      }
+    )
+
+    # ▶️ OBSERVE - VALIDATE SAMPLING FRAME ####
+    observeEvent(input$validate_frame, {
+      res <- tryCatch(
+        protocol_r()$call(field = "sampling_frame", member = "validate"),
+        error = function(e) e
+      )
+      failed <- inherits(res, "error") || isFALSE(res) ||
+        isTRUE(tryCatch(phrutils::phr_failed(res), error = function(e) FALSE))
+      if (failed) {
+        msg <- if (inherits(res, "error")) conditionMessage(res) else
+          phrutils::phr_txt("the sampling frame is not valid, see the log.")
+        showNotification(paste0(phrutils::phr_txt("Validate"), ": ", msg),
+                         type = "error", duration = 15)
+      } else {
+        showNotification(
+          paste0(phrutils::phr_txt("Validate"), ": ", phrutils::phr_txt("sampling frame is valid")),
+          type = "message")
+      }
+      phr_touch_module(module_name = "protocol", session = session)
+    })
+
+    # MARK COMPLETE
+    size_complete <- complete_rv(session, "size")
+    sampling_complete <- complete_rv(session, "sampling")
+
+    observeEvent(input$complete_size, {
+      size_complete(!isTRUE(size_complete()))
+    })
+    observeEvent(input$complete_sampling, {
+      sampling_complete(!isTRUE(sampling_complete()))
+    })
+
+    observe({
+      done <- isTRUE(size_complete())
+      updateActionButton(
+        session, "complete_size",
+        label = if (done) "Mark Incomplete" else "Mark Complete",
+        icon = icon(if (done) "rotate-left" else "flag-checkered")
+      )
+    })
+    observe({
+      done <- isTRUE(sampling_complete())
+      updateActionButton(
+        session, "complete_sampling",
+        label = if (done) "Mark Incomplete" else "Mark Complete",
+        icon = icon(if (done) "rotate-left" else "flag-checkered")
+      )
+    })
+
+    # ▶️ OBSERVE - DRAW SAMPLE ####
+    observeEvent(input$draw_sample, {
+
+      phrutils::phr_try({
+
+        protocol_r()$call(
+          field = "sampling_frame",
+          member = "draw_sample",
+          strata_table = protocol_r()$get(field = "sample_object", member = "sample_table"),
+          seed = seed
+        )
+
+        "SUCCESS"
+
+      },
+      on_error = "warn",
+      origin = "Sample Module: Draw Sample",
+      hint = "Check sampling paramaters."
+      )
+
+
+    })
+
+
+    # ▶️ OBSERVE - SAMPLING FRAME EDIT DETECTION ####
+
+    observeEvent(input$sampling_frame, {
+      phrutils::phr_try({
+
+        updated_frame <- rhandsontable::hot_to_r(input$sampling_frame)
+
+        protocol_r()$set(
+          field = "sampling_frame",
+          member = "..log_df",
+          value = updated_frame)
+
+        phr_touch_module(
+          module_name = "protocol",
+          session = session
+          )
+        },
+      on_error = "warn",
+      origin = phrutils::phr_txt("Sample Module: Sampling Frame Update"),
+      hint   = phrutils::phr_txt("Ensure rhandsontable input is correctly bound or re-rendered if updates fail.")
+      )
+    })
+
+  })
+}
+

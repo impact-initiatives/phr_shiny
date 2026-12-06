@@ -1,0 +1,23 @@
+url: ~
+template:
+  bootstrap: 5
+
+reference:
+  - title: Application context & session
+    contents: [phr_check_api, phr_session_state, phr_status, PHRSession, phr_use_assets, phr_startup_guard, phr_describe_condition, phr_echo_notifications]
+  - title: Protocol & livelihoods accessors
+    contents: [phr_has_protocol_tool, phr_get_indicator_bank, phr_default_livelihoods_mapping, phr_livelihoods_category_choices, phr_livelihoods_normalize, mod_phr_livelihoods_server, phr_get_livelihoods_mapping, phr_set_livelihoods_mapping, phr_reset_livelihoods_mapping]
+  - title: Workflow
+    contents: [phr_workflow, phr_workflow_server, phr_workflow_sidebar_ui, phr_session_rv, phr_std_complete_rv, phr_quality_complete_rv, phr_planning_complete_rv, phr_shell_server, phr_shell_placeholders]
+  - title: Modules
+    contents: starts_with("mod_phr_")
+  - title: Sample-size calculators
+    contents: [phr_sample_calculators, phr_calc_ui]
+  - title: Tools & goals configuration
+    contents: [phr_tools_editors_config, phr_tools_editors_server, phr_tool_filters_server, phr_save_tool_field, phr_tool_helpers, phr_tool_presets, phr_goals_config, phr_goals_field, phr_goals_section, phr_goals_form_panel, phr_data_config]
+  - title: UI components
+    contents: [phr_components]
+  - title: Tables
+    contents: [phr_add_row, phr_remove_row, phr_add_rows_to_rhot, phr_remove_rows_to_rhot, phr_compute_merges, phr_get_group_rows, phr_restore_cached_summaries, phr_safe_insert_after_group]
+  - title: Project files & translations
+    contents: [phr_project_files_server, phr_save_project_file, phr_load_project_file, phr_build_project_snapshot, phr_translations]

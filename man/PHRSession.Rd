@@ -30,6 +30,8 @@ change signals, and serialization (save/load) of project files.
     \item \href{#method-PHRSession-set_project_name}{\code{PHRSession$set_project_name()}}
     \item \href{#method-PHRSession-get_weight_settings}{\code{PHRSession$get_weight_settings()}}
     \item \href{#method-PHRSession-set_weight_settings}{\code{PHRSession$set_weight_settings()}}
+    \item \href{#method-PHRSession-get_livelihoods_mapping}{\code{PHRSession$get_livelihoods_mapping()}}
+    \item \href{#method-PHRSession-set_livelihoods_mapping}{\code{PHRSession$set_livelihoods_mapping()}}
     \item \href{#method-PHRSession-serialize}{\code{PHRSession$serialize()}}
     \item \href{#method-PHRSession-deserialize}{\code{PHRSession$deserialize()}}
     \item \href{#method-PHRSession-save_project}{\code{PHRSession$save_project()}}
@@ -386,6 +388,47 @@ yields the current module object.
     \describe{
       \item{\code{dataset}}{Dataset name.}
       \item{\code{settings}}{List describing the weight inputs, or NULL to clear.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns self.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-get_livelihoods_mapping"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-get_livelihoods_mapping}{}}}
+\subsection{\code{PHRSession$get_livelihoods_mapping()}}{
+  Get the livelihoods mapping stored in the project (see
+\code{\link[=phr_get_livelihoods_mapping]{phr_get_livelihoods_mapping()}} for the columns).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$get_livelihoods_mapping()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A data frame, or \code{NULL} when the project has none (the app
+default then applies).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-set_livelihoods_mapping"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-set_livelihoods_mapping}{}}}
+\subsection{\code{PHRSession$set_livelihoods_mapping()}}{
+  Store the livelihoods mapping in the project; it is saved and restored
+with the project file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$set_livelihoods_mapping(mapping)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{mapping}}{A data frame, or \code{NULL} to clear it (revert to the app
+default).}
     }
     \if{html}{\out{</div>}}
   }
