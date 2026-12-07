@@ -86,6 +86,10 @@ mod_phr_context_settings_server <- function(id, lang_r = function() "en",
     shiny::observeEvent(input$ctx_scope, {
       d <- demo()
       d$scope <- input$ctx_scope
+      if (identical(d$scope, "strata") && nzchar(input$ctx_strata %||% "")) {
+        d$strata <- phr_parse_strata(input$ctx_strata)
+        d <- phr_demographics_resize(d)
+      }
       demo(d)
       demo_version(demo_version() + 1L)
     }, ignoreInit = TRUE)
@@ -125,10 +129,11 @@ mod_phr_context_settings_server <- function(id, lang_r = function() "en",
         d <- shiny::isolate(demo())
         cols <- phr_demographics_columns(d)
         df <- d$tables[[name]][, cols, drop = FALSE]
-        labels <- vapply(unname(rows[[name]]), tx, character(1))
-        rhandsontable::rhandsontable(df, rowHeaders = labels, stretchH = "all",
+        rownames(df) <- vapply(unname(rows[[name]]), tx, character(1))
+        rhandsontable::rhandsontable(df, rowHeaders = rownames(df), stretchH = "all",
                                      rowHeaderWidth = 260, height = NULL) |>
-          rhandsontable::hot_cols(type = "numeric", format = "0.[00]")
+          rhandsontable::hot_cols(type = "numeric", format = "0.[00]",
+                                  allowInvalid = FALSE, strict = TRUE)
       })
     }
     for (nm in names(rows)) {
@@ -243,7 +248,9 @@ phr_demographics_panel <- function(ns, tx, demographics) {
         )
       )
     ),
-    shiny::h5(tx("Population")),
+    shiny::h5(tx("Sex (% of population)")),
+    rhandsontable::rHandsontableOutput(ns("ctx_tbl_sex"), width = "100%", height = "auto"),
+    shiny::h5(tx("Migration and births")),
     rhandsontable::rHandsontableOutput(ns("ctx_tbl_scalars"), width = "100%", height = "auto"),
     shiny::h5(tx("Population by 5-year age group (% of population)")),
     rhandsontable::rHandsontableOutput(ns("ctx_tbl_age"), width = "100%", height = "auto"),
