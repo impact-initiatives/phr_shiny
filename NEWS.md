@@ -3,6 +3,15 @@
 ## phrshiny 0.0.0.9000 (development)
 
 ### New
+* Settings > Context Settings: `mod_phr_context_settings_server()` modal (menu
+  item id `context_settings_btn`, registered by `phr_shell_server()`) with three
+  tabs: Demographics (expected population demographics, overall or per stratum;
+  `phr_get/set_demographics()`), Livelihoods (the former "Customize
+  Livelihoods" editor, still opened by `customize_livelihoods_btn`) and WASH
+  (improved/unimproved water and sanitation classification;
+  `phr_get/set_wash_mapping()`). Stored with the project via
+  `PHRSession$get/set_context_setting()`. The livelihoods editor is now
+  registered whether or not `livelihoods` is configured.
 * Livelihoods mapping editor: `mod_phr_livelihoods_server()` (modal opened from
   the `customize_livelihoods_btn` menu item, registered by `phr_shell_server()`
   when `livelihoods` is configured). The mapping now has columns

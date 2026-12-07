@@ -15,9 +15,10 @@
 #'   items that only show a notice. Defaults to [phr_shell_placeholders()].
 #' @param lang_r Reactive returning the active UI language (used by the
 #'   livelihoods editor).
-#' @details When the app configured `livelihoods` in [phr_configure_session()],
-#'   the menu item with input id `customize_livelihoods_btn` opens the
-#'   [mod_phr_livelihoods_server()] editor.
+#' @details The menu item with input id `context_settings_btn` ("Settings >
+#'   Context Settings") opens the [mod_phr_context_settings_server()] modal
+#'   (Demographics, Livelihoods and WASH tabs). The legacy
+#'   `customize_livelihoods_btn` id opens it on the Livelihoods tab.
 #' @return Invisibly `NULL`.
 #' @export
 phr_shell_server <- function(input, session, save_project, log_prefix = "phr_logs_",
@@ -90,12 +91,20 @@ phr_shell_server <- function(input, session, save_project, log_prefix = "phr_log
     open = function() input$debug_toggle
   )
 
-  if (!is.null(.phr_state$livelihoods)) {
-    mod_phr_livelihoods_server(
-      "livelihoods", lang_r = lang_r,
-      open = function() input$customize_livelihoods_btn
-    )
-  }
+  # The legacy `customize_livelihoods_btn` id also opens the modal.
+  mod_phr_context_settings_server(
+    "context", lang_r = lang_r,
+    open = function() {
+      a <- input$context_settings_btn
+      b <- input$customize_livelihoods_btn
+      if (is.null(a) && is.null(b)) NULL else paste(a %||% 0, b %||% 0)
+    },
+    open_tab = function() {
+      a <- input$context_settings_btn %||% 0
+      b <- input$customize_livelihoods_btn %||% 0
+      if (b > a) "livelihoods" else "demographics"
+    }
+  )
 
   if (is.function(about)) {
     shiny::observeEvent(input$about_btn, {

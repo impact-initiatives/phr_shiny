@@ -435,6 +435,28 @@ PHRSession <- R6::R6Class(
     },
 
     #' @description
+    #' Get a context setting stored in the project (e.g. `"demographics"`,
+    #' `"wash_mapping"`).
+    #' @param name Setting name.
+    #' @return The stored value, or `NULL` when none is stored.
+    get_context_setting = function(name) {
+      private$..context_settings[[name]]
+    },
+
+    #' @description
+    #' Store a context setting in the project; it is saved and restored with
+    #' the project file.
+    #' @param name Setting name.
+    #' @param value Value to store, or `NULL` to clear it.
+    #' @return Invisibly returns self.
+    set_context_setting = function(name, value) {
+      stopifnot(is.character(name), length(name) == 1L, nzchar(name))
+      private$..context_settings[[name]] <- value
+      private$..notify()
+      invisible(self)
+    },
+
+    #' @description
     #' Serialize the session (project metadata, change log and serializable
     #' modules) to a list suitable for `saveRDS()`.
     #' @return Named list.
@@ -463,6 +485,7 @@ PHRSession <- R6::R6Class(
             change_log = private$..change_log,
             weight_settings = private$..weight_settings,
             livelihoods_mapping = private$..livelihoods_mapping,
+            context_settings = private$..context_settings,
             modules = private$..modules[names(private$..modules)[keep]]
           )
         },
@@ -559,6 +582,11 @@ PHRSession <- R6::R6Class(
             private$..livelihoods_mapping <- data$livelihoods_mapping
           } else if (!isTRUE(merge)) {
             private$..livelihoods_mapping <- NULL
+          }
+          if (is.list(data$context_settings)) {
+            private$..context_settings <- data$context_settings
+          } else if (!isTRUE(merge)) {
+            private$..context_settings <- list()
           }
         },
         step = private$..phr_txt("PHRSession$deserialize - restore metadata"),
@@ -782,6 +810,9 @@ PHRSession <- R6::R6Class(
     ..log_counter = 0L,
     # @field ..module_signals Named list of per-module reactiveVals.
     ..module_signals = list(),
+    # @field ..context_settings Named list of context settings (demographics,
+    # wash_mapping, ...) saved with the project.
+    ..context_settings = list(),
 
     # Bump `..metadata$version` via `..touch()` (no log entry), then mirror it
     # into the session signal and, optionally, one module's signal.

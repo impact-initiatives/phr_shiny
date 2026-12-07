@@ -22,8 +22,8 @@
 #'   [phr_get_livelihoods_mapping()]): `default_mapping`, a data frame with
 #'   columns `variable` and `category` (optionally `dataset` and `value`), and
 #'   `categories`, a character vector of valid category names. Apps that do
-#'   not use the mapping leave it `NULL`; the "Customize Livelihoods" menu
-#'   editor is only registered when it is set.
+#'   not use the mapping leave it `NULL`; the Livelihoods tab of the Context
+#'   Settings modal then has no categories to choose from.
 #' @param alias_module Module name whose reactive signal is exposed as
 #'   `session$userData$indicator_bank_version` (backward-compatible alias), or
 #'   `NULL` for none.

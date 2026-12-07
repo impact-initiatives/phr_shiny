@@ -29,10 +29,33 @@ mod_phr_livelihoods_server <- function(id, lang_r = function() "en",
                                        open = function() NULL,
                                        datasets_module = "datasets") {
   shiny::moduleServer(id, function(input, output, session) {
+    phr_mapping_editor_init(
+      input, output, session, lang_r = lang_r, reload = open,
+      datasets_module = datasets_module, standalone = TRUE
+    )
+  })
+}
+
+# Registers the observers/outputs of a variable -> category mapping editor in
+# the current module scope. Used standalone (it shows its own modal when
+# `reload` changes) or embedded in a tab of the context settings modal, where
+# `reload` only resets the working copy. Defaults edit the livelihoods mapping.
+#' @noRd
+phr_mapping_editor_init <- function(input, output, session, lang_r = function() "en",
+                                    reload = function() NULL,
+                                    datasets_module = "datasets",
+                                    standalone = TRUE,
+                                    categories = phr_livelihoods_category_choices(),
+                                    get_mapping = phr_get_livelihoods_mapping,
+                                    save_mapping = phr_set_livelihoods_mapping,
+                                    default_mapping = phr_default_livelihoods_mapping,
+                                    description = NULL,
+                                    saved_msg = "Livelihoods mapping saved.",
+                                    title = "Customize Livelihoods") {
+  {
     ns <- session$ns
     phr_session <- phr_get_session(session)
     tx <- function(x) phrutils::phr_txt(x, lang = lang_r(), default = gsub("\\{", "{{", x))
-    categories <- phr_livelihoods_category_choices()
 
     datasets_r <- phr_session$get_module_reactive(datasets_module)
     datasets <- shiny::reactive({
@@ -47,14 +70,17 @@ mod_phr_livelihoods_server <- function(id, lang_r = function() "en",
 
     refresh_table <- function() table_version(table_version() + 1L)
 
-    shiny::observeEvent(open(), {
-      shiny::req(open())
-      work(phr_get_livelihoods_mapping(session))
+    shiny::observeEvent(reload(), {
+      shiny::req(reload())
+      work(get_mapping(session))
       selected_rows(integer(0))
       status(NULL)
       refresh_table()
-      ds <- datasets()
-      shiny::showModal(phr_livelihoods_modal(ns, tx, names(ds), categories))
+      if (standalone) {
+        ds <- datasets()
+        shiny::showModal(phr_livelihoods_modal(ns, tx, names(ds), categories,
+                                               description = description, title = title))
+      }
     }, ignoreInit = TRUE)
 
     # ---- data reference helpers ------------------------------------------
@@ -97,7 +123,7 @@ mod_phr_livelihoods_server <- function(id, lang_r = function() "en",
                               choices = c("", names(df)), width = "100%"),
         shiny::selectizeInput(ns("lm_values"), tx("Values (leave empty for the whole variable)"),
                               choices = NULL, multiple = TRUE, width = "100%"),
-        shiny::selectInput(ns("lm_category"), tx("Livelihood category"),
+        shiny::selectInput(ns("lm_category"), tx("Category"),
                            choices = categories, width = "100%"),
         shiny::checkboxInput(ns("lm_any_dataset"), tx("Apply to any dataset"), value = FALSE),
         shiny::actionButton(ns("lm_add"), tx("Add to mapping"),
@@ -186,7 +212,7 @@ mod_phr_livelihoods_server <- function(id, lang_r = function() "en",
     })
 
     shiny::observeEvent(input$lm_default, {
-      work(phr_default_livelihoods_mapping())
+      work(default_mapping())
       status(NULL)
       refresh_table()
     })
@@ -209,60 +235,15 @@ mod_phr_livelihoods_server <- function(id, lang_r = function() "en",
         status(list(type = "error", msg = paste(problems, collapse = " ")))
         return()
       }
-      res <- tryCatch(phr_set_livelihoods_mapping(m, session), error = function(e) e)
+      res <- tryCatch(save_mapping(m, session), error = function(e) e)
       if (inherits(res, "error")) {
         status(list(type = "error", msg = conditionMessage(res)))
         return()
       }
-      shiny::removeModal()
-      shiny::showNotification(tx("Livelihoods mapping saved."), type = "message")
+      if (standalone) shiny::removeModal()
+      shiny::showNotification(tx(saved_msg), type = "message")
     })
-  })
+  }
+  invisible(NULL)
 }
 
-phr_livelihoods_modal <- function(ns, tx, dataset_names, categories) {
-  has_data <- length(dataset_names) > 0
-  shiny::modalDialog(
-    title = tx("Customize Livelihoods"), size = "l", easyClose = FALSE,
-    shiny::tags$script(shiny::HTML("$(document).one('shown.bs.modal', function(){ setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250); });")),
-    shiny::p(class = "text-muted",
-             tx("Map variables, or specific values of them, to a livelihood category. Leave the value empty to map the whole variable.")),
-    shiny::uiOutput(ns("lm_status")),
-    shiny::fluidRow(
-      shiny::column(
-        7,
-        phr_toolbar(
-          shiny::actionButton(ns("lm_add_row"), tx("Add row"), icon = shiny::icon("plus")),
-          shiny::actionButton(ns("lm_del_row"), tx("Remove selected rows"), icon = shiny::icon("minus")),
-          shiny::actionButton(ns("lm_default"), tx("Reset to default"), icon = shiny::icon("rotate-left"))
-        ),
-        rhandsontable::rHandsontableOutput(ns("lm_table"), width = "100%", height = "auto")
-      ),
-      shiny::column(
-        5,
-        shiny::strong(tx("Pick from imported data")),
-        if (has_data) {
-          shiny::fluidRow(
-            shiny::column(7, shiny::selectInput(
-              ns("lm_dataset"), label = NULL, choices = dataset_names, width = "100%")),
-            shiny::column(5, shiny::uiOutput(ns("lm_stage_ui")))
-          )
-        },
-        shiny::uiOutput(ns("lm_no_data")),
-        shiny::uiOutput(ns("lm_pick_ui")),
-        if (has_data) {
-          shiny::tagList(
-            shiny::hr(),
-            shiny::textInput(ns("lm_search"), label = NULL, width = "100%",
-                             placeholder = tx("Filter columns or values...")),
-            rhandsontable::rHandsontableOutput(ns("lm_ref_table"), width = "100%", height = "auto")
-          )
-        }
-      )
-    ),
-    footer = shiny::tagList(
-      shiny::modalButton(tx("Cancel")),
-      shiny::actionButton(ns("lm_save"), tx("Save"), icon = shiny::icon("save"), class = "btn-primary")
-    )
-  )
-}
