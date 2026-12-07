@@ -1,13 +1,14 @@
 test_that("demographics resize keeps values and adds strata columns", {
   d <- phr_demographics_default()
   expect_named(d$tables$age, "Overall")
-  expect_equal(nrow(d$tables$age), 18)
+  expect_equal(nrow(d$tables$age), 21)
   expect_equal(nrow(d$tables$u5), 10)
-  d$tables$scalars$Overall[1] <- 51
+  expect_equal(nrow(d$tables$sex), 2)
+  d$tables$sex$Overall[1] <- 51
   d$strata <- c("A", "B")
   d <- phr_demographics_resize(d)
-  expect_named(d$tables$scalars, c("Overall", "A", "B"))
-  expect_equal(d$tables$scalars$Overall[1], 51)
+  expect_named(d$tables$sex, c("Overall", "A", "B"))
+  expect_equal(d$tables$sex$Overall[1], 51)
   expect_equal(phr_parse_strata("A, B;A,, Overall"), c("A", "B"))
 })
 
@@ -18,8 +19,8 @@ test_that("demographics validation flags distributions not summing to 100", {
   expect_match(phr_demographics_problems(d), "sum to 100")
   d$tables$age$Overall[1:2] <- c(60, 40)
   expect_length(phr_demographics_problems(d), 0)
-  d$tables$scalars$Overall[1] <- 120
-  expect_match(phr_demographics_problems(d), "male")
+  d$tables$sex$Overall <- c(120, -20)
+  expect_true(any(grepl("exceed", phr_demographics_problems(d))))
 })
 
 test_that("PHRSession stores and serializes context settings", {

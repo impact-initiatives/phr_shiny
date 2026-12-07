@@ -37,11 +37,11 @@ NULL
 # Row keys / labels of the demographics tables.
 #' @noRd
 phr_demographics_rows <- function() {
-  age <- c(paste(seq(0, 80, 5), seq(4, 84, 5), sep = "-"), "85+")
-  u5 <- paste0(seq(0, 54, 6), "-", seq(5, 59, 6), " m")
+  age <- c(paste0(seq(0, 95, 5), "-", seq(4, 99, 5), " years"), "100+ years")
+  u5 <- paste0(seq(0, 54, 6), "-", seq(5, 59, 6), " months")
   list(
+    sex = c(sex_male = "Male (%)", sex_female = "Female (%)"),
     scalars = c(
-      sex_pct_male = "Sex ratio (% male)",
       in_migration = "In-migration (per 1000 per month)",
       out_migration = "Out-migration (per 1000 per month)",
       birth_rate = "Birth rate (per 1000 per year)"
@@ -139,18 +139,17 @@ phr_demographics_problems <- function(demographics) {
   cols <- phr_demographics_columns(demographics)
   tb <- demographics$tables
   for (cl in cols) {
-    for (nm in c("age", "u5")) {
+    for (nm in c("sex", "age", "u5")) {
       v <- tb[[nm]][[cl]]
       if (any(!is.na(v)) && abs(sum(v, na.rm = TRUE) - 100) > 0.5) {
         problems <- c(problems, sprintf(
           "'%s': the %s distribution must sum to 100 (currently %s).", cl,
-          if (nm == "age") "5-year age" else "under-5 age",
+          switch(nm, sex = "sex", age = "5-year age", "under-5 age"),
           format(round(sum(v, na.rm = TRUE), 2))))
       }
-    }
-    male <- tb$scalars[[cl]][1]
-    if (!is.na(male) && (male < 0 || male > 100)) {
-      problems <- c(problems, sprintf("'%s': %% male must be between 0 and 100.", cl))
+      if (any(v > 100, na.rm = TRUE)) {
+        problems <- c(problems, sprintf("'%s': percentages cannot exceed 100.", cl))
+      }
     }
     for (nm in names(tb)) {
       if (any(tb[[nm]][[cl]] < 0, na.rm = TRUE)) {
