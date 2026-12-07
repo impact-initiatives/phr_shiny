@@ -106,8 +106,8 @@ app_context <- function() {
     #   default_mapping: data frame with columns `variable` and `category`
     #                    (optional `dataset`, `value`; NA = any dataset / whole variable)
     #   categories:      character vector of allowed category names
-    # Users edit it in Settings > Customize Livelihoods (needs a menu item with
-    # input id `customize_livelihoods_btn`).
+    # Users edit it in Settings > Context Settings > Livelihoods (needs a menu
+    # item with input id `context_settings_btn`).
     livelihoods = NULL,
     new_protocol = function() app_new_protocol()
   )
