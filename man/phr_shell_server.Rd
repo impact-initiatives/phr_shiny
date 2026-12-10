@@ -43,7 +43,8 @@ save dialog), the debug console, the About dialog, and "coming soon"
 notices for menu items that are not implemented yet.
 }
 \details{
-When the app configured \code{livelihoods} in \code{\link[=phr_configure_session]{phr_configure_session()}},
-the menu item with input id \code{customize_livelihoods_btn} opens the
-\code{\link[=mod_phr_livelihoods_server]{mod_phr_livelihoods_server()}} editor.
+The menu item with input id \code{context_settings_btn} ("Settings >
+Context Settings") opens the \code{\link[=mod_phr_context_settings_server]{mod_phr_context_settings_server()}} modal
+(Demographics, Livelihoods and WASH tabs). The legacy
+\code{customize_livelihoods_btn} id opens it on the Livelihoods tab.
 }

@@ -79,8 +79,8 @@ translations lookup), or \code{NULL}.}
 \code{\link[=phr_get_livelihoods_mapping]{phr_get_livelihoods_mapping()}}): \code{default_mapping}, a data frame with
 columns \code{variable} and \code{category} (optionally \code{dataset} and \code{value}), and
 \code{categories}, a character vector of valid category names. Apps that do
-not use the mapping leave it \code{NULL}; the "Customize Livelihoods" menu
-editor is only registered when it is set.}
+not use the mapping leave it \code{NULL}; the Livelihoods tab of the Context
+Settings modal then has no categories to choose from.}
 
 \item{session}{Shiny session object.}
 

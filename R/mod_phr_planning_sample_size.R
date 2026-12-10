@@ -6,8 +6,8 @@
 #' protocol module are parameters, so an application can supply its own.
 #'
 #' @param id Module id.
-#' @param calculators Named list of [phr_sample_calculator()] objects. Defaults
-#'   to [phr_default_sample_calculators()]. Pass the same list to the UI and
+#' @param config A [phr_sample_size_config()] object: the calculators and the
+#'   site/household sampling method options. Pass the same object to the UI and
 #'   the server.
 #' @param lang_r Reactive language code (reserved for translations).
 #' @param protocol_module Session module key holding the `phr::SurveyProtocol`.
@@ -22,8 +22,9 @@ NULL
 
 #' @rdname mod_phr_planning_sample_size
 #' @export
-mod_phr_planning_sample_size_ui <- function(id, calculators = phr_default_sample_calculators()) {
+mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config()) {
   ns <- NS(id)
+  calculators <- config$calculators
   act_btn <- function(x, color) {
     tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
   }
@@ -71,25 +72,14 @@ mod_phr_planning_sample_size_ui <- function(id, calculators = phr_default_sample
                    selectInput(
                      ns("sampling_method_site"),
                      "Site/Cluster Sampling Method:",
-                     choices = c(
-                       "SRS - equal allocation" = "simple_random_even",
-                       "SRS - proportional allocation" = "simple_random_proportional",
-                       "Systematic - equal allocation" = "systematic_even",
-                       "Systematic - proportional allocation" = "systematic_proportional",
-                       "All sites - proportional" = "proportional",
-                       "Cluster (PPS)" = "cluster"
-                     ),
+                     choices = config$site_methods,
                      multiple = FALSE,
                      width = "100%"
                    ),
                    selectInput(
                      ns("sampling_method_hh"),
                      "Household Sampling Method:",
-                     choices = c(
-                       "SRS" = "simple_random",
-                       "Systematic" = "systematic",
-                       "RLC" = "rlc"
-                     ),
+                     choices = config$hh_methods,
                      multiple = FALSE,
                      width = "100%"
                    ),
@@ -99,7 +89,7 @@ mod_phr_planning_sample_size_ui <- function(id, calculators = phr_default_sample
                      ns("sample_to_add"),
                      "Select Calculation(s) to Add:",
                      choices = cal_choices,
-                     selected = names(calculators),
+                     selected = config$selected_calculators,
                      multiple = TRUE,
                      width = "100%",
                      options = shinyWidgets::pickerOptions(
@@ -231,10 +221,11 @@ mod_phr_planning_sample_size_ui <- function(id, calculators = phr_default_sample
 #' @rdname mod_phr_planning_sample_size
 #' @export
 mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
-                                                calculators = phr_default_sample_calculators(),
+                                                config = phr_sample_size_config(),
                                                 protocol_module = "protocol",
                                                 complete_rv = phr_planning_complete_rv,
                                                 seed = 987) {
+  calculators <- config$calculators
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -337,7 +328,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
 
     # Calculators: each is a module returning the stratum arguments it adds.
     ctx <- list(
-      design = reactive(phr_sample_design(input$sampling_method_site)),
+      design = reactive(phr_sample_design(input$sampling_method_site, config$site_method_designs)),
       total_population = reactive(input$total_population),
       sampling_method = reactive(input$sampling_method_site)
     )
