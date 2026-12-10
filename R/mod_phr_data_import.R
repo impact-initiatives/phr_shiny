@@ -32,15 +32,20 @@ mod_phr_data_import_ui <- function(id) {
 phr_link_datasets <- function(new_objs, existing, config) {
   if (is.null(config$parent_class)) return(character(0))
   is_parent <- function(o) inherits(o, config$parent_class)
-  parent <- Filter(is_parent, lapply(new_objs, `[[`, "obj"))
-  if (!length(parent)) parent <- Filter(is_parent, existing)
-  if (!length(parent)) return(character(0))
-  parent <- parent[[1]]
+  parents_new <- Filter(function(e) is_parent(e$obj), new_objs)
+  parent_existing <- Filter(is_parent, existing)
+  if (!length(parents_new) && !length(parent_existing)) return(character(0))
 
   problems <- character(0)
   for (nm in names(new_objs)) {
     link_name <- config$link_names[new_objs[[nm]]$type]
     if (is.na(link_name)) next
+    # Prefer the parent imported in the same group (e.g. the same survey file).
+    same <- Filter(function(e) identical(e$group, new_objs[[nm]]$group), parents_new)
+    parent <- if (length(same)) same[[1]]$obj
+      else if (length(parents_new)) parents_new[[1]]$obj
+      else parent_existing[[1]]
+    if (identical(parent, new_objs[[nm]]$obj)) next
     res <- tryCatch(
       parent$add_linked_dataset(name = unname(link_name), other_object = new_objs[[nm]]$obj,
                                 by_self_role = config$link_by_self, by_other_role = config$link_by_other),
@@ -496,7 +501,19 @@ mod_phr_data_import_server <- function(id, config, lang_r = function() "en") {
                      shiny::div(class = "phr-ds-title", tx(g$title %||% g$id)),
                      lapply(mine, make_row))
         })
-      tabs <- shiny::tabsetPanel(
+      tabs <- if (any(vapply(config$groups, function(g) !is.null(g$tab), logical(1)))) {
+        # Apps that name a `tab` on their groups get one import tab per tab name.
+        tab_names <- unique(vapply(config$groups, function(g) g$tab %||% g$title %||% g$id, character(1)))
+        panels <- lapply(tab_names, function(tn) {
+          gs <- Filter(function(g) identical(g$tab %||% g$title %||% g$id, tn), config$groups)
+          body <- lapply(gs, function(g) {
+            mine <- Filter(function(s) identical(s$group, g$id), slots)
+            shiny::div(class = "phr-ds-group", lapply(mine, make_row))
+          })
+          shiny::tabPanel(tx(tn), shiny::div(style = "padding-top:6px;", head, body))
+        })
+        do.call(shiny::tabsetPanel, c(list(id = ns("import_tabs")), panels))
+      } else shiny::tabsetPanel(
         id = ns("import_tabs"),
         shiny::tabPanel(tx(config$labels$parent_data), shiny::div(style = "padding-top:6px;", head, hh_rows)),
         shiny::tabPanel(tx(config$labels$other_tab), shiny::div(style = "padding-top:6px;", head, other_groups))
@@ -583,7 +600,7 @@ mod_phr_data_import_server <- function(id, config, lang_r = function() "en") {
           problems <- c(problems, paste0(nm, " (", tx("Diagnose"), "): ", conditionMessage(diag_res)))
         }
         existing[[nm]] <- obj
-        new_objs[[nm]] <- list(type = sl$key, obj = obj)
+        new_objs[[nm]] <- list(type = sl$key, obj = obj, group = sl$group)
         added <- c(added, nm)
       }
 
