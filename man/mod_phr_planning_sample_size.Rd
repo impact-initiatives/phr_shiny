@@ -6,15 +6,12 @@
 \alias{mod_phr_planning_sample_size_server}
 \title{Planning: sample size and sampling module}
 \usage{
-mod_phr_planning_sample_size_ui(
-  id,
-  calculators = phr_default_sample_calculators()
-)
+mod_phr_planning_sample_size_ui(id, config = phr_sample_size_config())
 
 mod_phr_planning_sample_size_server(
   id,
   lang_r = NULL,
-  calculators = phr_default_sample_calculators(),
+  config = phr_sample_size_config(),
   protocol_module = "protocol",
   complete_rv = phr_planning_complete_rv,
   seed = 987
@@ -23,8 +20,8 @@ mod_phr_planning_sample_size_server(
 \arguments{
 \item{id}{Module id.}
 
-\item{calculators}{Named list of \code{\link[=phr_sample_calculator]{phr_sample_calculator()}} objects. Defaults
-to \code{\link[=phr_default_sample_calculators]{phr_default_sample_calculators()}}. Pass the same list to the UI and
+\item{config}{A \code{\link[=phr_sample_size_config]{phr_sample_size_config()}} object: the calculators and the
+site/household sampling method options. Pass the same object to the UI and
 the server.}
 
 \item{lang_r}{Reactive language code (reserved for translations).}

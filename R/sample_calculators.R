@@ -84,13 +84,85 @@ phr_calc_result <- function(label, outputId) {
   )
 }
 
+#' Configuration of the sample size module
+#'
+#' Bundles everything an application may vary in
+#' [mod_phr_planning_sample_size_ui()]: which calculators are offered, the
+#' site/cluster and household sampling method options, and which sampling
+#' design (`"simple_random"` or `"cluster"`) each site method implies. Pass the
+#' same object to the module UI and server.
+#'
+#' @param calculators Named list of [phr_sample_calculator()] objects; the
+#'   choices of "Select Calculation(s) to Add".
+#' @param site_methods Named character vector of site/cluster sampling methods
+#'   (names are labels, values are the method codes).
+#' @param hh_methods Named character vector of household sampling methods.
+#' @param site_method_designs Named character vector mapping each value of
+#'   `site_methods` to `"simple_random"` or `"cluster"`. Methods that are not
+#'   mapped have no design, so calculators reject them.
+#' @param selected_calculators Ids of `calculators` pre-selected in "Select
+#'   Calculation(s) to Add". Defaults to all.
+#' @return A list of class `phr_sample_size_config`.
+#' @name phr_sample_size_config
+#' @export
+phr_sample_size_config <- function(calculators = phr_default_sample_calculators(),
+                                   site_methods = phr_default_site_methods(),
+                                   hh_methods = phr_default_hh_methods(),
+                                   site_method_designs = phr_default_site_method_designs(),
+                                   selected_calculators = names(calculators)) {
+  stopifnot(is.list(calculators), length(calculators) > 0L,
+            all(vapply(calculators, inherits, logical(1), "phr_sample_calculator")),
+            is.character(site_methods), length(site_methods) > 0L,
+            is.character(hh_methods), length(hh_methods) > 0L,
+            is.character(site_method_designs), !is.null(names(site_method_designs)),
+            all(site_method_designs %in% c("simple_random", "cluster")))
+  ids <- vapply(calculators, function(x) x$id, "")
+  if (is.null(names(calculators)) || !identical(names(calculators), ids)) {
+    calculators <- stats::setNames(calculators, ids)
+  }
+  if (anyDuplicated(ids)) stop("Calculator ids must be unique.", call. = FALSE)
+  bad <- setdiff(selected_calculators, ids)
+  if (length(bad)) stop("Unknown selected calculators: ", paste(bad, collapse = ", "), call. = FALSE)
+  structure(
+    list(calculators = calculators, site_methods = site_methods, hh_methods = hh_methods,
+         site_method_designs = site_method_designs,
+         selected_calculators = as.character(selected_calculators)),
+    class = "phr_sample_size_config"
+  )
+}
+
+#' @rdname phr_sample_size_config
+#' @export
+phr_default_site_methods <- function() {
+  c("SRS - equal allocation" = "simple_random_even",
+    "SRS - proportional allocation" = "simple_random_proportional",
+    "Systematic - equal allocation" = "systematic_even",
+    "Systematic - proportional allocation" = "systematic_proportional",
+    "All sites - proportional" = "proportional",
+    "Cluster (PPS)" = "cluster")
+}
+
+#' @rdname phr_sample_size_config
+#' @export
+phr_default_hh_methods <- function() {
+  c("SRS" = "simple_random", "Systematic" = "systematic", "RLC" = "rlc")
+}
+
+#' @rdname phr_sample_size_config
+#' @export
+phr_default_site_method_designs <- function() {
+  c(simple_random_even = "simple_random", simple_random_proportional = "simple_random",
+    systematic_even = "simple_random", systematic_proportional = "simple_random",
+    purposive = "simple_random", proportional = "simple_random", cluster = "cluster")
+}
+
 #' Sampling design implied by a site/cluster sampling method
 #' @noRd
-phr_sample_design <- function(method) {
-  simple <- c("simple_random_even", "simple_random_proportional", "systematic_even",
-              "systematic_proportional", "purposive", "proportional")
-  if (is.null(method) || length(method) != 1L) return(NULL)
-  if (method %in% simple) "simple_random" else if (identical(method, "cluster")) "cluster" else NULL
+phr_sample_design <- function(method, designs = phr_default_site_method_designs()) {
+  if (is.null(method) || length(method) != 1L || is.na(method) || !method %in% names(designs)) {
+    return(NULL)
+  }
+  unname(designs[[method]])
 }
 
 # The design effect only applies to cluster designs.

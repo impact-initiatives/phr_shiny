@@ -32,6 +32,8 @@ change signals, and serialization (save/load) of project files.
     \item \href{#method-PHRSession-set_weight_settings}{\code{PHRSession$set_weight_settings()}}
     \item \href{#method-PHRSession-get_livelihoods_mapping}{\code{PHRSession$get_livelihoods_mapping()}}
     \item \href{#method-PHRSession-set_livelihoods_mapping}{\code{PHRSession$set_livelihoods_mapping()}}
+    \item \href{#method-PHRSession-get_context_setting}{\code{PHRSession$get_context_setting()}}
+    \item \href{#method-PHRSession-set_context_setting}{\code{PHRSession$set_context_setting()}}
     \item \href{#method-PHRSession-serialize}{\code{PHRSession$serialize()}}
     \item \href{#method-PHRSession-deserialize}{\code{PHRSession$deserialize()}}
     \item \href{#method-PHRSession-save_project}{\code{PHRSession$save_project()}}
@@ -429,6 +431,53 @@ with the project file.
     \describe{
       \item{\code{mapping}}{A data frame, or \code{NULL} to clear it (revert to the app
 default).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns self.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-get_context_setting"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-get_context_setting}{}}}
+\subsection{\code{PHRSession$get_context_setting()}}{
+  Get a context setting stored in the project (e.g. \code{"demographics"},
+\code{"wash_mapping"}).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$get_context_setting(name)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{Setting name.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The stored value, or \code{NULL} when none is stored.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-set_context_setting"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-set_context_setting}{}}}
+\subsection{\code{PHRSession$set_context_setting()}}{
+  Store a context setting in the project; it is saved and restored with
+the project file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$set_context_setting(name, value)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{Setting name.}
+      \item{\code{value}}{Value to store, or \code{NULL} to clear it.}
     }
     \if{html}{\out{</div>}}
   }

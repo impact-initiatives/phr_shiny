@@ -3,6 +3,11 @@
 ## phrshiny 0.0.0.9000 (development)
 
 ### New
+* `phr_sample_size_config()` (with `phr_default_site_methods()`,
+  `phr_default_hh_methods()`, `phr_default_site_method_designs()`): the sample
+  size module now takes one `config=` (replacing `calculators=`) that sets the
+  calculators offered, the site/cluster and household method options, the
+  design each site method implies, and the pre-selected calculations.
 * Settings > Context Settings: `mod_phr_context_settings_server()` modal (menu
   item id `context_settings_btn`, registered by `phr_shell_server()`) with three
   tabs: Demographics (expected population demographics, overall or per stratum;
