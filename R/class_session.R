@@ -272,6 +272,34 @@ PHRSession <- R6::R6Class(
     },
 
     #' @description
+    #' Get the Report object stored in the session (non-reactive).
+    #' @return A `phr::Report` object, or `NULL`.
+    get_report = function() {
+      self$get_module(PHR_REPORT_MODULE)
+    },
+
+    #' @description
+    #' Store the app's `phr::Report` object (or any `phr::Document` subclass
+    #' defined in the host app) in the session. It is saved with the project
+    #' and enables the Reporting tab ([mod_phr_reporting_server()]).
+    #' @param report An R6 Report object, or `NULL` to remove it.
+    #' @param serializable Logical; whether it is saved with the project.
+    #' @return Invisibly returns self.
+    set_report = function(report, serializable = TRUE) {
+      if (is.null(report)) {
+        self$remove_module(PHR_REPORT_MODULE)
+      } else {
+        phrutils::phr_assert(
+          inherits(report, "R6"),
+          message = private$..phr_txt("Report must be an R6 object or NULL."),
+          origin = "PHRSession$set_report"
+        )
+        self$set_module(PHR_REPORT_MODULE, report, serializable = serializable)
+      }
+      invisible(self)
+    },
+
+    #' @description
     #' Remove a module from the session and notify dependents.
     #'
     #' @param module_id Character string identifying the module.
@@ -857,3 +885,6 @@ PHRSession <- R6::R6Class(
 
 # On-disk version tag of the serialized PHRSession payload.
 .PHR_SESSION_VERSION <- "2.0.0"
+
+# Module id under which the app's `phr::Report` object is registered.
+PHR_REPORT_MODULE <- "report"
