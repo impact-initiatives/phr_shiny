@@ -3,6 +3,13 @@
 ## phrshiny 0.0.0.9000 (development)
 
 ### New
+* Reporting module: `mod_phr_reporting_ui()` / `mod_phr_reporting_server()`
+  offer the documents in a `phr::Report` object's `..document_registry` in an
+  actions panel (dropdown + "Generate Document", which calls the object's
+  `generate_quarto_doc()`). The Report object is app-defined and stored in the
+  session with `PHRSession$set_report()` (module id `"report"`, saved with the
+  project); see `phr_report_registry()`, `phr_report_choices()` and
+  `phr_report_generate()`.
 * `phr_sample_size_config()` (with `phr_default_site_methods()`,
   `phr_default_hh_methods()`, `phr_default_site_method_designs()`): the sample
   size module now takes one `config=` (replacing `calculators=`) that sets the

@@ -333,7 +333,7 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
         choices = stats::setNames(roles, vapply(roles, label_of, character(1))),
         selected = r, width = "100%"
       ),
-      shiny::p(class = "text-muted", "Edit question text and choices directly; right-click a choices table to insert or remove rows. Unsaved edits are discarded when switching tool."),
+      shiny::p(class = "text-muted", "Edit question text and choices directly; right-click a choices table or use Row No. with + / - to insert or remove rows. Unsaved edits are discarded when switching tool."),
       shiny::uiOutput(ns("ctx_tabs_ui")),
       footer = shiny::tagList(
         shiny::modalButton("Cancel"),
@@ -359,6 +359,7 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
   # they are not saved into the new one.
   reset_ctx_state <- function() {
     for (k in names(bar_specs)) bar_rows[[k]] <- NULL
+    for (k in names(shiny::reactiveValuesToList(ch_rows))) ch_rows[[k]] <- NULL
     ids <- c(
       unlist(lapply(ctx_prefixes, function(p) paste0(p, c("_question", "_q", "_c")))),
       unlist(lapply(names(specs), function(k) {
@@ -370,6 +371,74 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
     shiny::insertUI("body", "beforeEnd", shiny::tags$script(shiny::HTML(js)), immediate = TRUE, session = session)
   }
 
+  # Editable choice tables with +/- row controls. Edited rows are kept in
+  # ch_rows together with a signature (tool + list) so stale rows are ignored.
+  ch_rows <- shiny::reactiveValues()
+
+  choice_controls <- function(oid) {
+    shiny::div(
+      style = "margin-bottom:8px; display:flex; align-items:center; gap:6px;",
+      shiny::tags$span(style = "color:#999; font-size:12px;", "Row No."),
+      shiny::div(
+        style = "width:70px; margin-bottom:-15px;",
+        shiny::numericInput(ns(paste0(oid, "_row")), NULL, value = NA, min = 1, step = 1)
+      ),
+      shiny::actionButton(ns(paste0(oid, "_add")), "+", class = "btn-xs btn-default"),
+      shiny::actionButton(ns(paste0(oid, "_rm")), "-", class = "btn-xs btn-default")
+    )
+  }
+
+  register_choice_table <- function(oid, list_fn) {
+    base_df <- function() {
+      tool <- tool_now()
+      l <- list_fn()
+      if (is.null(tool) || is.null(l) || is.na(l)) return(NULL)
+      phr_choice_list_df(tool, l)
+    }
+    sig <- function() paste(edit_role(), list_fn())
+    current <- function() {
+      hot <- input[[oid]]
+      if (!is.null(hot)) {
+        df <- tryCatch(rhandsontable::hot_to_r(hot), error = function(e) NULL)
+        if (is.data.frame(df)) {
+          df[] <- lapply(df, as.character)
+          return(df)
+        }
+      }
+      st <- ch_rows[[oid]]
+      if (!is.null(st) && identical(st$sig, sig())) st$df else base_df()
+    }
+    output[[oid]] <- rhandsontable::renderRHandsontable({
+      tool <- tool_now()
+      l <- list_fn()
+      shiny::req(tool, !is.na(l))
+      st <- ch_rows[[oid]]
+      df <- if (!is.null(st) && identical(st$sig, sig())) st$df else base_df()
+      shiny::req(df)
+      phr_hot(df)
+    })
+    shiny::observeEvent(input[[paste0(oid, "_add")]], {
+      df <- current()
+      if (is.null(df)) return()
+      n <- input[[paste0(oid, "_row")]]
+      n <- if (is.null(n) || is.na(n)) nrow(df) else min(max(as.integer(n), 0L), nrow(df))
+      blank <- phr_blank_rows(df, 1L)[nrow(df) + 1L, , drop = FALSE]
+      after <- df[seq_len(nrow(df))[seq_len(nrow(df)) > n], , drop = FALSE]
+      ch_rows[[oid]] <- list(sig = sig(), df = rbind(df[seq_len(n), , drop = FALSE], blank, after))
+    }, ignoreInit = TRUE)
+    shiny::observeEvent(input[[paste0(oid, "_rm")]], {
+      df <- current()
+      if (is.null(df) || !nrow(df)) return()
+      n <- input[[paste0(oid, "_row")]]
+      n <- if (is.null(n) || is.na(n)) nrow(df) else as.integer(n)
+      if (n < 1L || n > nrow(df)) {
+        notify(paste0("Row No. must be between 1 and ", nrow(df), "."), "warning")
+        return()
+      }
+      ch_rows[[oid]] <- list(sig = sig(), df = df[-n, , drop = FALSE])
+    }, ignoreInit = TRUE)
+  }
+
   question_editor_ui <- function(prefix, qchoices, selected = NULL) {
     shiny::tagList(
       shiny::selectizeInput(ns(paste0(prefix, "_question")), "Question (survey name)",
@@ -378,6 +447,7 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
       rhandsontable::rHandsontableOutput(ns(paste0(prefix, "_q"))),
       shiny::h5("Choices"),
       shiny::uiOutput(ns(paste0(prefix, "_list_ui"))),
+      choice_controls(paste0(prefix, "_c")),
       rhandsontable::rHandsontableOutput(ns(paste0(prefix, "_c")))
     )
   }
@@ -388,7 +458,11 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
       shiny::h5("Questions"), rhandsontable::rHandsontableOutput(ns(paste0("ctx_", key, "_q"))),
       shiny::h5("Choices"),
       do.call(shiny::tabsetPanel, lapply(specs[[key]]$lists, function(l) {
-        shiny::tabPanel(l, shiny::br(), rhandsontable::rHandsontableOutput(ns(paste0("ctx_", key, "_c_", l))))
+        shiny::tabPanel(
+          l, shiny::br(),
+          choice_controls(paste0("ctx_", key, "_c_", l)),
+          rhandsontable::rHandsontableOutput(ns(paste0("ctx_", key, "_c_", l)))
+        )
       }))
     )
   }
@@ -513,12 +587,7 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
         l <- qlist()
         if (is.na(l)) shiny::p(class = "text-muted", "This question has no choice list.") else shiny::p(class = "text-muted", paste("Choice list:", l))
       })
-      output[[paste0(prefix, "_c")]] <- rhandsontable::renderRHandsontable({
-        tool <- tool_now()
-        l <- qlist()
-        shiny::req(tool, !is.na(l))
-        phr_hot(phr_choice_list_df(tool, l))
-      })
+      register_choice_table(paste0(prefix, "_c"), qlist)
     })
   }
 
@@ -548,11 +617,7 @@ phr_tools_editors_server <- function(input, output, session, get_tool, active_ro
       for (l in spec$lists) {
         local({
           lname <- l
-          output[[paste0("ctx_", key, "_c_", lname)]] <- rhandsontable::renderRHandsontable({
-            tool <- tool_now()
-            shiny::req(tool)
-            phr_hot(phr_choice_list_df(tool, lname))
-          })
+          register_choice_table(paste0("ctx_", key, "_c_", lname), function() lname)
         })
       }
     })
