@@ -75,15 +75,13 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                    selectInput(
                      ns("sampling_method_site"),
                      "1st Stage Sampling Method:",
-                     choices = config$site_methods,
-                     multiple = FALSE,
+                     choices = if (is.null(config$design_methods)) config$site_methods else config$design_methods[[1]]$site,
                      width = "100%"
                    ),
                    selectInput(
                      ns("sampling_method_hh"),
                      "2nd Stage Sampling Method (HH):",
-                     choices = config$hh_methods,
-                     multiple = FALSE,
+                     choices = if (is.null(config$design_methods)) config$hh_methods else config$design_methods[[1]]$hh,
                      width = "100%"
                    ),
                    numericInput(ns("n_sites"), "Sites to Sample (Non-Cluster):",
@@ -141,7 +139,14 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                       .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
                    )),
                    div(
-                     style = "width:100%; display:grid; grid-template-columns:repeat(3, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(3, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:minmax(90px, 0.8fr) repeat(4, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     if (!is.null(config$frame_fields)) div(
+                       style = "margin-bottom:-15px;",
+                       selectInput(ns("frame_design"), NULL,
+                                   choices = names(config$frame_fields), width = "100%")
+                     ),
+                     if (!is.null(config$frame_fields)) act_btn(
+                       actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal"),
                      act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
                      act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
                      uiOutput(ns("reserve_btn_ui")),
@@ -256,6 +261,30 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
     }
     view_field <- function() sample_field(input$view_design)
 
+    # Protocol field of the SamplingFrame for a design
+    frame_field <- function(design = NULL) {
+      ff <- config$frame_fields
+      if (is.null(ff)) return("sampling_frame")
+      design <- design %||% names(ff)[1]
+      if (!design %in% names(ff)) design <- names(ff)[1]
+      unname(ff[[design]])
+    }
+    active_frame <- function() frame_field(input$frame_design)
+
+    # Method choices follow the selected design; a design without a 2nd stage
+    # has that select disabled.
+    observeEvent(input$survey_design, {
+      dm <- config$design_methods[[input$survey_design]]
+      if (is.null(dm)) return()
+      updateSelectInput(session, "sampling_method_site", choices = dm$site)
+      if (is.null(dm$hh)) {
+        shinyjs::disable("sampling_method_hh")
+      } else {
+        shinyjs::enable("sampling_method_hh")
+        updateSelectInput(session, "sampling_method_hh", choices = dm$hh)
+      }
+    })
+
     samples <- reactive({
       obj <- protocol_r()
 
@@ -270,11 +299,11 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
     # })
 
     sampling_frame_data <- reactive({
-      protocol_r()$get(field = "sampling_frame", member = "..log_df")
+      protocol_r()$get(field = active_frame(), member = "..log_df")
     })
 
     sample_results_data <- reactive({
-      protocol_r()$get(field = "sampling_frame", member = "drawn_sample_full")
+      protocol_r()$get(field = active_frame(), member = "drawn_sample_full")
     })
 
     # RENDER filtered table for display
@@ -377,6 +406,9 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
           stratum_calc_args()
         )
         add_field <- sample_field(input$survey_design)
+        hh_off <- !is.null(config$design_methods) &&
+          is.null(config$design_methods[[input$survey_design]]$hh)
+        if (hh_off) args$sampling_method_hh <- NA_character_
         do.call(protocol_r()$call, c(list(field = add_field, member = "add_stratum"), args))
         protocol_r()$call(field = add_field, member = "calculate_sample_sizes")
         if (!is.null(config$sample_fields) && !identical(add_field, view_field())) {
@@ -483,6 +515,28 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
     })
 
 
+
+    # ▶️ OBSERVE - ADD BLANK FRAME ####
+    observeEvent(input$add_blank_frame, {
+      phrutils::phr_try({
+        n <- 10L
+        blank <- data.frame(
+          stratum = rep(NA_character_, n),
+          psu = rep(NA_character_, n),
+          population_size = rep(NA_real_, n),
+          inclusion = rep(TRUE, n),
+          sampled_psu = rep(NA_character_, n),
+          allocated_sample = rep(NA_real_, n),
+          stringsAsFactors = FALSE
+        )
+        protocol_r()$set(field = active_frame(), member = "..log_df", value = blank)
+        phr_touch_module(module_name = "protocol", session = session)
+      },
+      on_error = "warn",
+      origin = "Sample Module: Add Blank Frame",
+      hint = "Check that the sampling frame object exists for this design."
+      )
+    })
 
     # ▶️ OBSERVE - IMPORT SAMPLING FRAME ####
 
@@ -595,7 +649,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         }
 
         protocol_r()$set(
-          field = "sampling_frame",
+          field = active_frame(),
           member = "..log_df",
           value = imported_df
         )
@@ -645,7 +699,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       filename = function() paste0("sampling_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
       content = function(file) {
         get_member <- function(m) {
-          x <- tryCatch(protocol_r()$get(field = "sampling_frame", member = m), error = function(e) NULL)
+          x <- tryCatch(protocol_r()$get(field = active_frame(), member = m), error = function(e) NULL)
           if (is.data.frame(x)) x else data.frame()
         }
         writexl::write_xlsx(
@@ -662,7 +716,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
     # ▶️ OBSERVE - VALIDATE SAMPLING FRAME ####
     observeEvent(input$validate_frame, {
       res <- tryCatch(
-        protocol_r()$call(field = "sampling_frame", member = "validate"),
+        protocol_r()$call(field = active_frame(), member = "validate"),
         error = function(e) e
       )
       failed <- inherits(res, "error") || isFALSE(res) ||
@@ -714,9 +768,9 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       phrutils::phr_try({
 
         protocol_r()$call(
-          field = "sampling_frame",
+          field = active_frame(),
           member = "draw_sample",
-          strata_table = protocol_r()$get(field = view_field(), member = "sample_table"),
+          strata_table = protocol_r()$get(field = sample_field(input$frame_design), member = "sample_table"),
           seed = seed
         )
 
@@ -740,7 +794,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         updated_frame <- rhandsontable::hot_to_r(input$sampling_frame)
 
         protocol_r()$set(
-          field = "sampling_frame",
+          field = active_frame(),
           member = "..log_df",
           value = updated_frame)
 
