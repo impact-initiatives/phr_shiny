@@ -103,9 +103,37 @@ phr_goals_panel_ui <- function(p, ns) {
   shinyBS::bsCollapsePanel(title = tx(p$title), style = "primary", body)
 }
 
+phr_goals_groups_ui <- function(config, ns) {
+  tx <- phrutils::phr_txt
+  groups <- vapply(config$info_panels, function(p) p$group %||% NA_character_, character(1))
+  group_names <- unique(groups[!is.na(groups)])
+  if (!length(group_names)) return(NULL)
+  collapse <- function(id, panels) do.call(shinyBS::bsCollapse, c(
+    list(id = ns(id), multiple = TRUE, open = NULL),
+    lapply(panels, phr_goals_panel_ui, ns = ns)))
+  shiny::tagList(
+    shiny::br(),
+    do.call(shiny::tabsetPanel, c(
+      list(id = ns("info_groups")),
+      lapply(group_names, function(g) shiny::tabPanel(
+        title = tx(g), shiny::br(),
+        collapse(paste0("assessment_info_collapse_", make.names(g)),
+                 config$info_panels[!is.na(groups) & groups == g])))))
+  )
+}
+
+#' @rdname mod_phr_goals
+#' @param groups_inline Show the grouped info panels (tabset) under the
+#'   Assessment Info panels. Set `FALSE` to place them elsewhere with
+#'   `mod_phr_goals_groups_ui()`.
+#' @export
+mod_phr_goals_groups_ui <- function(id, config = phr_goals_config()) {
+  phr_goals_groups_ui(config, shiny::NS(id))
+}
+
 #' @rdname mod_phr_goals
 #' @export
-mod_phr_goals_ui <- function(id, config = phr_goals_config()) {
+mod_phr_goals_ui <- function(id, config = phr_goals_config(), groups_inline = TRUE) {
   ns <- shiny::NS(id)
   tx <- phrutils::phr_txt
   swatch <- function(bg, label, first = FALSE) {
@@ -120,18 +148,10 @@ mod_phr_goals_ui <- function(id, config = phr_goals_config()) {
   collapse <- function(id, panels) do.call(shinyBS::bsCollapse, c(
     list(id = ns(id), multiple = TRUE, open = NULL),
     lapply(panels, phr_goals_panel_ui, ns = ns)))
-  group_names <- unique(groups[!is.na(groups)])
   info_tab <- shiny::tabPanel(
     title = tx("Assessment Info"), shiny::br(),
     collapse("assessment_info_collapse", config$info_panels[is.na(groups)]),
-    if (length(group_names)) shiny::tagList(
-      shiny::br(),
-      do.call(shiny::tabsetPanel, c(
-        list(id = ns("info_groups")),
-        lapply(group_names, function(g) shiny::tabPanel(
-          title = tx(g), shiny::br(),
-          collapse(paste0("assessment_info_collapse_", make.names(g)),
-                   config$info_panels[!is.na(groups) & groups == g]))))))
+    if (isTRUE(groups_inline)) phr_goals_groups_ui(config, ns)
   )
   preset_btns <- lapply(seq_along(config$objective_presets), function(i) {
     shiny::actionButton(ns(paste0("preset_", i)), tx(names(config$objective_presets)[i]),
