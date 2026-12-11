@@ -183,7 +183,11 @@ mod_phr_goals_ui <- function(id, config = phr_goals_config()) {
         style = if (isTRUE(config$framework_svg))
           "flex:0 0 40%; min-width:0; max-height:800px; overflow-y:auto; overflow-x:hidden;"
         else "flex:1 1 100%; min-width:0; max-height:800px; overflow-y:auto; overflow-x:hidden;",
-        shiny::tabsetPanel(id = ns("tabs"), info_tab, primary_tab, secondary_tab, full_tab, issues_tab)
+        if (isTRUE(config$objectives)) {
+          shiny::tabsetPanel(id = ns("tabs"), info_tab, primary_tab, secondary_tab, full_tab, issues_tab)
+        } else {
+          shiny::tagList(shiny::h4(tx("Assessment Info")), info_tab$children)
+        }
       ),
       if (isTRUE(config$framework_svg)) shiny::div(
         style = "flex:1 1 60%; min-width:0;",
@@ -213,7 +217,14 @@ mod_phr_goals_server <- function(id, config = phr_goals_config()) {
     has_method <- function(obj, nm) isTRUE(tryCatch(is.function(obj[[nm]]), error = function(e) FALSE))
 
     # ---- Objective lookups ----
-    reference_objectives_r <- shiny::reactive(config$objectives_accessor(protocol_r()))
+    reference_objectives_r <- shiny::reactive({
+      p <- protocol_r()
+      o <- if (is.null(p)) NULL else config$objectives_accessor(p)
+      if (is.data.frame(o)) return(o)
+      nms <- unique(c(unname(cols), names(config$filter_columns)))
+      as.data.frame(stats::setNames(rep(list(character(0)), length(nms)), nms),
+                    stringsAsFactors = FALSE)
+    })
     unique_objectives_r <- shiny::reactive({
       o <- reference_objectives_r()
       o[!duplicated(o[[cols[["code"]]]]), ]

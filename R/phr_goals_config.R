@@ -29,6 +29,9 @@
 #' @param secondary_sources Show the secondary data sources table in the
 #'   Secondary tab.
 #' @param framework_svg Show the framework diagram next to the tabs.
+#' @param objectives Show the objectives tabs (Primary, Secondary, Full
+#'   Objectives, Issues) next to "Assessment Info"; `FALSE` shows only the
+#'   Assessment Info content.
 #' @param complete_key Name of the session completion flag toggled by the
 #'   "Mark Complete" button.
 #' @return A list of class `phr_goals_config`.
@@ -45,6 +48,7 @@ phr_goals_config <- function(info_panels = list(),
                              },
                              secondary_sources = TRUE,
                              framework_svg = TRUE,
+                             objectives = TRUE,
                              complete_key = "goals_complete") {
   structure(
     list(
@@ -52,7 +56,7 @@ phr_goals_config <- function(info_panels = list(),
       objective_presets = objective_presets, filter_columns = filter_columns,
       columns = columns, objectives_accessor = objectives_accessor,
       secondary_sources = secondary_sources, framework_svg = framework_svg,
-      complete_key = complete_key
+      objectives = objectives, complete_key = complete_key
     ),
     class = "phr_goals_config"
   )
