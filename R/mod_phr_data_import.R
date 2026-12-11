@@ -579,6 +579,8 @@ mod_phr_data_import_server <- function(id, config, lang_r = function() "en") {
         }
         gen <- phr_get_class(sl$class)
         args <- list(data = df, dataset_name = nm, uuid = uuid_col)
+        # Optional constructor arguments declared on the slot (e.g. a type).
+        if (is.list(sl$args)) args <- utils::modifyList(args, sl$args)
         hh_col <- input[[paste0("dhh_", sl$key)]]
         if (isTRUE(sl$link) && !is.null(hh_col) && !identical(hh_col, "__none__")) {
           args$hh_uuid <- hh_col

@@ -8,7 +8,9 @@
 #' (the import tab it appears under) and a list of `slots`; a slot has a `key`,
 #' a `label`, a `class` (name of a `phr` Data class generator), a `link` flag
 #' (does the slot accept a link column to the parent dataset) and a `pattern`
-#' used to pre-select a matching sheet. When `shared_file = TRUE` all slots of
+#' used to pre-select a matching sheet. A slot may also carry `args`, a named
+#' list of extra arguments passed to the class constructor on import.
+#' When `shared_file = TRUE` all slots of
 #' the group are sheets of one file, uploaded through the group's first slot,
 #' whose dataset is the *parent* the other slots are linked to.
 #'
