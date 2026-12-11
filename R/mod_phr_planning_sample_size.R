@@ -64,21 +64,24 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                    style = "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); grid-template-rows:auto auto; grid-auto-flow:column; column-gap:16px;",
                    textInput(ns("population_name"), "Population Name:",
                              value = "Population A", width = "100%"),
-                   div(),
+                   if (is.null(config$sample_fields)) div() else selectInput(
+                     ns("survey_design"), "Design:",
+                     choices = names(config$sample_fields), width = "100%"
+                   ),
                    numericInput(ns("total_households"), "Total Households:",
                                 value = 1000, min = 1, width = "100%"),
                    numericInput(ns("total_population"), "Total Population:",
                                 value = 5000, min = 1, width = "100%"),
                    selectInput(
                      ns("sampling_method_site"),
-                     "Site/Cluster Sampling Method:",
+                     "1st Stage Sampling Method:",
                      choices = config$site_methods,
                      multiple = FALSE,
                      width = "100%"
                    ),
                    selectInput(
                      ns("sampling_method_hh"),
-                     "Household Sampling Method:",
+                     "2nd Stage Sampling Method (HH):",
                      choices = config$hh_methods,
                      multiple = FALSE,
                      width = "100%"
@@ -187,6 +190,11 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
       column(width = 3, style = "min-width: 300px;",
              h4("Sample Table", style = "font-size:14px;"),
 
+             if (!is.null(config$sample_fields)) selectInput(
+               ns("view_design"), "Design:",
+               choices = names(config$sample_fields), width = "100%"
+             ),
+
              fluidRow(
                column(
                  6,
@@ -237,11 +245,22 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
 
     # Initialize master data frame with all fields
 
+    # Protocol field of the Sample object for a design ("sample_object" when
+    # the config defines no designs)
+    sample_field <- function(design = NULL) {
+      sf <- config$sample_fields
+      if (is.null(sf)) return("sample_object")
+      design <- design %||% names(sf)[1]
+      if (!design %in% names(sf)) design <- names(sf)[1]
+      unname(sf[[design]])
+    }
+    view_field <- function() sample_field(input$view_design)
+
     samples <- reactive({
       obj <- protocol_r()
 
       obj$get(
-        field = "sample_object",
+        field = view_field(),
         member = "sample_table"
       )
     })
@@ -357,8 +376,12 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
           ),
           stratum_calc_args()
         )
-        do.call(protocol_r()$call, c(list(field = "sample_object", member = "add_stratum"), args))
-        protocol_r()$call(field = "sample_object", member = "calculate_sample_sizes")
+        add_field <- sample_field(input$survey_design)
+        do.call(protocol_r()$call, c(list(field = add_field, member = "add_stratum"), args))
+        protocol_r()$call(field = add_field, member = "calculate_sample_sizes")
+        if (!is.null(config$sample_fields) && !identical(add_field, view_field())) {
+          updateSelectInput(session, "view_design", selected = input$survey_design)
+        }
         phr_touch_module(module_name = "protocol", session = session)
         phrutils::phr_message("New sample added successfully.", origin = "Sample Module: Add Sample")
       }, on_error = "warn")
@@ -378,7 +401,10 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         on.exit(updating_dropdown(FALSE), add = TRUE)
 
         tbl <- samples()
-        if (is.null(tbl) || nrow(tbl) == 0) return(NULL)
+        if (is.null(tbl) || nrow(tbl) == 0) {
+          updateSelectInput(session, "remove_target", choices = character(0))
+          return(NULL)
+        }
         }, step = "mod_planning_sample_size_server/unknown/Validation")
         if (phrutils::phr_failed(result)) return(result)
 
@@ -439,7 +465,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         result <- phrutils::phr_try_step({
 
           protocol_r()$call(
-            field = "sample_object",
+            field = view_field(),
             member = "remove_stratum",
             strata_name = input$remove_target
           )
@@ -690,7 +716,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         protocol_r()$call(
           field = "sampling_frame",
           member = "draw_sample",
-          strata_table = protocol_r()$get(field = "sample_object", member = "sample_table"),
+          strata_table = protocol_r()$get(field = view_field(), member = "sample_table"),
           seed = seed
         )
 

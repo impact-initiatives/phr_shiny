@@ -428,11 +428,12 @@ mod_phr_goals_server <- function(id, config = phr_goals_config()) {
         phr_actions_panel(
           shiny::div(
             style = "display:grid; grid-template-columns:repeat(4, minmax(100px, 1fr)); gap:6px; width:100%;",
-            if (has_method(proto, "validate_objective_schema"))
+            if (isTRUE(config$objectives) && has_method(proto, "validate_objective_schema"))
               btn(shiny::actionButton(ns("validate"), tx("Validate"), icon = shiny::icon("circle-check")), "yellow"),
-            if (has_method(proto, "diagnose_coherence"))
+            if (isTRUE(config$objectives) && has_method(proto, "diagnose_coherence"))
               btn(shiny::actionButton(ns("diagnose"), tx("Diagnose Coherence"), icon = shiny::icon("stethoscope")), "teal"),
-            btn(shiny::downloadButton(ns("export_svg"), tx("Export SVG")), "blue"),
+            if (isTRUE(config$framework_svg))
+              btn(shiny::downloadButton(ns("export_svg"), tx("Export SVG")), "blue"),
             btn(shiny::actionButton(
               ns("complete"), if (done) tx("Mark Incomplete") else tx("Mark Complete"),
               icon = shiny::icon(if (done) "rotate-left" else "flag-checkered")),

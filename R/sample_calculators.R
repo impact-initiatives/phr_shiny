@@ -102,6 +102,12 @@ phr_calc_result <- function(label, outputId) {
 #'   mapped have no design, so calculators reject them.
 #' @param selected_calculators Ids of `calculators` pre-selected in "Select
 #'   Calculation(s) to Add". Defaults to all.
+#' @param sample_fields Optional named character vector mapping survey design
+#'   codes to the protocol field holding that design's `Sample` object, for
+#'   example `c(RHS = "..sample_rhs", CBS = "..sample_cbs")`. When set, the
+#'   module shows a Design selector and a Sample Table design switch, and
+#'   strata are added to (and read from) the selected design's object. The
+#'   default `NULL` uses the single `"sample_object"` field.
 #' @return A list of class `phr_sample_size_config`.
 #' @name phr_sample_size_config
 #' @export
@@ -109,13 +115,15 @@ phr_sample_size_config <- function(calculators = phr_default_sample_calculators(
                                    site_methods = phr_default_site_methods(),
                                    hh_methods = phr_default_hh_methods(),
                                    site_method_designs = phr_default_site_method_designs(),
-                                   selected_calculators = names(calculators)) {
+                                   selected_calculators = names(calculators),
+                                   sample_fields = NULL) {
   stopifnot(is.list(calculators), length(calculators) > 0L,
             all(vapply(calculators, inherits, logical(1), "phr_sample_calculator")),
             is.character(site_methods), length(site_methods) > 0L,
             is.character(hh_methods), length(hh_methods) > 0L,
             is.character(site_method_designs), !is.null(names(site_method_designs)),
-            all(site_method_designs %in% c("simple_random", "cluster")))
+            all(site_method_designs %in% c("simple_random", "cluster")),
+            is.null(sample_fields) || (is.character(sample_fields) && !is.null(names(sample_fields))))
   ids <- vapply(calculators, function(x) x$id, "")
   if (is.null(names(calculators)) || !identical(names(calculators), ids)) {
     calculators <- stats::setNames(calculators, ids)
@@ -126,7 +134,8 @@ phr_sample_size_config <- function(calculators = phr_default_sample_calculators(
   structure(
     list(calculators = calculators, site_methods = site_methods, hh_methods = hh_methods,
          site_method_designs = site_method_designs,
-         selected_calculators = as.character(selected_calculators)),
+         selected_calculators = as.character(selected_calculators),
+         sample_fields = sample_fields),
     class = "phr_sample_size_config"
   )
 }
