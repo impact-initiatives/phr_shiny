@@ -139,7 +139,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                       .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
                    )),
                    div(
-                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(3, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:minmax(90px, 0.8fr) repeat(4, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:minmax(90px, 0.8fr) repeat(5, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
                      if (!is.null(config$frame_fields)) div(
                        style = "margin-bottom:-15px;",
                        selectInput(ns("frame_design"), NULL,
@@ -149,6 +149,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                        actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal"),
                      act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
                      act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
+                     act_btn(actionButton(ns("save_frame"), "Save Frame", icon = icon("floppy-disk")), "green"),
                      uiOutput(ns("reserve_btn_ui")),
                      div(
                        style = "margin-bottom:-15px;",
@@ -168,7 +169,18 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                    # Left table
                    div(
                      class = "phr-sampling-col phr-sampling-col--table",
-                     h4("Imported Sampling Frame", class = "phr-section-title"),
+                     h4("Sampling Frame", class = "phr-section-title"),
+                     div(
+                       style = "display:flex; gap:6px; margin-bottom:6px;",
+                       tagAppendAttributes(
+                         actionButton(ns("frame_add_rows"), NULL, icon = icon("plus"),
+                                      title = "Add 10 rows"),
+                         class = "phr-act phr-act--blue", style = "width:40px;"),
+                       tagAppendAttributes(
+                         actionButton(ns("frame_remove_row"), NULL, icon = icon("minus"),
+                                      title = "Remove last row"),
+                         class = "phr-act phr-act--red", style = "width:40px;")
+                     ),
                      div(
                        class = "phr-table-frame",
                        rhandsontable::rHandsontableOutput(ns('sampling_frame'))
@@ -538,6 +550,32 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       )
     })
 
+    # ▶️ OBSERVE - ADD / REMOVE FRAME ROWS ####
+    observeEvent(input$frame_add_rows, {
+      phrutils::phr_try({
+        df <- sampling_frame_data()
+        req(is.data.frame(df))
+        blank <- df[rep(NA_integer_, 10L), , drop = FALSE]
+        if ("inclusion" %in% names(blank)) blank$inclusion <- TRUE
+        rownames(blank) <- NULL
+        protocol_r()$set(field = active_frame(), member = "..log_df",
+                         value = rbind(df, blank))
+        phr_touch_module(module_name = "protocol", session = session)
+      }, on_error = "warn", origin = "Sample Module: Add Frame Rows",
+      hint = "Add a blank frame first.")
+    })
+
+    observeEvent(input$frame_remove_row, {
+      phrutils::phr_try({
+        df <- sampling_frame_data()
+        req(is.data.frame(df), nrow(df) > 0L)
+        protocol_r()$set(field = active_frame(), member = "..log_df",
+                         value = df[-nrow(df), , drop = FALSE])
+        phr_touch_module(module_name = "protocol", session = session)
+      }, on_error = "warn", origin = "Sample Module: Remove Frame Row",
+      hint = "The sampling frame has no rows.")
+    })
+
     # ▶️ OBSERVE - IMPORT SAMPLING FRAME ####
 
     observeEvent(input$import_frame_btn, {
@@ -712,6 +750,23 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
         )
       }
     )
+
+    # ▶️ OBSERVE - SAVE SAMPLING FRAME ####
+    observeEvent(input$save_frame, {
+      phrutils::phr_try({
+        df <- if (!is.null(input$sampling_frame)) {
+          rhandsontable::hot_to_r(input$sampling_frame)
+        } else {
+          sampling_frame_data()
+        }
+        req(is.data.frame(df))
+        protocol_r()$set(field = active_frame(), member = "..log_df", value = df)
+        phr_touch_module(module_name = "protocol", session = session)
+        showNotification(phrutils::phr_txt("Sampling frame saved to the protocol."),
+                         type = "message")
+      }, on_error = "warn", origin = "Sample Module: Save Frame",
+      hint = "Add or import a sampling frame first.")
+    })
 
     # ▶️ OBSERVE - VALIDATE SAMPLING FRAME ####
     observeEvent(input$validate_frame, {
