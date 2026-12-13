@@ -482,7 +482,7 @@ phr_calc_plan <- function() {
               average_interview_time = input$interview_time,
               average_travel_time = input$travel_time,
               average_rest_time = input$rest_time,
-              total_sample_size = NULL
+              total_sample_size = input$sample_size_plan
             )
             interviews_per_enumday(plan[["num_interview_per_enum_per_day"]])
             days(plan[["num_days"]])
