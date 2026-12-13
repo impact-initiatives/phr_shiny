@@ -139,7 +139,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                       .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
                    )),
                    div(
-                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:minmax(90px, 0.8fr) repeat(5, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
                      if (!is.null(config$frame_fields)) div(
                        style = "margin-bottom:-15px;",
                        selectInput(ns("frame_design"), NULL,
@@ -837,6 +837,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       hint = "Check sampling paramaters."
       )
 
+      phr_touch_module(module_name = "protocol", session = session)
 
     })
 
