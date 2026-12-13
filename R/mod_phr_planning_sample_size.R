@@ -35,6 +35,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
   tagList(
 
     shinyjs::useShinyjs(),
+    tags$style(HTML(".phr-greyed-out{opacity:.5; pointer-events:none;}")),
     br(),
 
 
@@ -84,7 +85,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                      choices = if (is.null(config$design_methods)) config$hh_methods else config$design_methods[[1]]$hh,
                      width = "100%"
                    ),
-                   numericInput(ns("n_sites"), "Sites to Sample (Non-Cluster):",
+                   numericInput(ns("n_sites"), "Number Clusters/Sites:",
                                 value = 6, min = 1, width = "100%"),
                    shinyWidgets::pickerInput(
                      ns("sample_to_add"),
@@ -117,7 +118,8 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                  hr(),
 
                  # Pluggable calculators
-                 do.call(fluidRow, unname(cal_panels))
+                 div(id = ns("calculators_wrap"),
+                     do.call(fluidRow, unname(cal_panels)))
                ),
 
 
@@ -139,7 +141,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                       .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
                    )),
                    div(
-                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
                      if (!is.null(config$frame_fields)) div(
                        style = "margin-bottom:-15px;",
                        selectInput(ns("frame_design"), NULL,
@@ -156,6 +158,7 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                        numericInput(ns("n_reserves"), NULL, value = 0, min = 0, width = "100%")
                      ),
                      act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
+                     act_btn(actionButton(ns("clear_sample"), "Clear Sample", icon = icon("eraser")), "red"),
                      act_btn(downloadButton(ns("export_sampling"), "Export Sampling"), "orange"),
                      act_btn(actionButton(ns("complete_sampling"), "Mark Complete", icon = icon("flag-checkered")), "green")
                    )
@@ -297,6 +300,17 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       }
     })
 
+    # Exhaustive 1st stage in CBS involves no sampling: grey out the
+    # calculators and the number of sites.
+    observe({
+      exhaustive <- identical(input$survey_design, "CBS") &&
+        identical(input$sampling_method_site, "exhaustive")
+      for (id in c("calculators_wrap", "n_sites", "sample_to_add")) {
+        shinyjs::toggleState(id, condition = !exhaustive)
+      }
+      shinyjs::toggleClass("calculators_wrap", "phr-greyed-out", condition = exhaustive)
+    })
+
     samples <- reactive({
       obj <- protocol_r()
 
@@ -413,7 +427,7 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
             total_households = input$total_households,
             sampling_method_site = input$sampling_method_site,
             sampling_method_hh = input$sampling_method_hh,
-            n_sites = input$n_sites
+            n_psu = input$n_sites
           ),
           stratum_calc_args()
         )
@@ -835,6 +849,28 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
       on_error = "warn",
       origin = "Sample Module: Draw Sample",
       hint = "Check sampling paramaters."
+      )
+
+      phr_touch_module(module_name = "protocol", session = session)
+
+    })
+
+    observeEvent(input$clear_sample, {
+
+      phrutils::phr_try({
+
+        protocol_r()$call(
+          field = active_frame(),
+          member = "clear_sample",
+          frame = NULL
+        )
+
+        phrutils::phr_message("Drawn sample cleared.", origin = "Sample Module: Clear Sample")
+
+      },
+      on_error = "warn",
+      origin = "Sample Module: Clear Sample",
+      hint = "Check the sampling frame."
       )
 
       phr_touch_module(module_name = "protocol", session = session)
