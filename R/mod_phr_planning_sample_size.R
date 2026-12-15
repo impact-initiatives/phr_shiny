@@ -141,25 +141,28 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                       .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
                    )),
                    div(
-                     style = if (is.null(config$frame_fields)) "width:100%; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;" else "width:100%; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     style = "width:100%; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     # Top row
                      if (!is.null(config$frame_fields)) div(
                        style = "margin-bottom:-15px;",
                        selectInput(ns("frame_design"), NULL,
                                    choices = names(config$frame_fields), width = "100%")
-                     ),
+                     ) else div(),
                      if (!is.null(config$frame_fields)) act_btn(
-                       actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal"),
-                     act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
-                     act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
-                     act_btn(actionButton(ns("save_frame"), "Save Frame", icon = icon("floppy-disk")), "green"),
+                       actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal") else div(),
                      uiOutput(ns("reserve_btn_ui")),
+                     act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
+                     act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
+                     act_btn(downloadButton(ns("export_sampling"), "Export Sampling"), "orange"),
+                     # Bottom row
+                     div(),
+                     act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
                      div(
                        style = "margin-bottom:-15px;",
                        numericInput(ns("n_reserves"), NULL, value = 0, min = 0, width = "100%")
                      ),
-                     act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
                      act_btn(actionButton(ns("clear_sample"), "Clear Sample", icon = icon("eraser")), "red"),
-                     act_btn(downloadButton(ns("export_sampling"), "Export Sampling"), "orange"),
+                     act_btn(actionButton(ns("save_frame"), "Save Frame", icon = icon("floppy-disk")), "green"),
                      act_btn(actionButton(ns("complete_sampling"), "Mark Complete", icon = icon("flag-checkered")), "green")
                    )
                  ),
@@ -840,7 +843,8 @@ mod_phr_planning_sample_size_server <- function(id, lang_r = NULL,
           field = active_frame(),
           member = "draw_sample",
           strata_table = protocol_r()$get(field = sample_field(input$frame_design), member = "sample_table"),
-          seed = seed
+          seed = seed,
+          n_reserve = if (isTRUE(reserves_on())) input$n_reserves else 0
         )
 
         "SUCCESS"
