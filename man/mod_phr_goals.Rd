@@ -2,11 +2,19 @@
 % Please edit documentation in R/mod_phr_goals.R
 \name{mod_phr_goals}
 \alias{mod_phr_goals}
+\alias{mod_phr_goals_groups_ui}
 \alias{mod_phr_goals_ui}
 \alias{mod_phr_goals_server}
 \title{Goals module (assessment info, objectives, framework diagram)}
 \usage{
-mod_phr_goals_ui(id, config = phr_goals_config())
+mod_phr_goals_groups_ui(
+  id,
+  config = phr_goals_config(),
+  collapse = TRUE,
+  extras = list()
+)
+
+mod_phr_goals_ui(id, config = phr_goals_config(), groups_inline = TRUE)
 
 mod_phr_goals_server(id, config = phr_goals_config())
 }
@@ -14,6 +22,16 @@ mod_phr_goals_server(id, config = phr_goals_config())
 \item{id}{Module id.}
 
 \item{config}{A \code{\link[=phr_goals_config]{phr_goals_config()}}.}
+
+\item{collapse}{Wrap each grouped panel in a collapse box (default) or show
+its inputs directly.}
+
+\item{extras}{Named list (names are group names) of UI appended to the end
+of that group's tab.}
+
+\item{groups_inline}{Show the grouped info panels (tabset) under the
+Assessment Info panels. Set \code{FALSE} to place them elsewhere with
+\code{mod_phr_goals_groups_ui()}.}
 }
 \description{
 Generic over the application: all wording, fields, presets and the

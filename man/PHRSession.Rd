@@ -25,6 +25,8 @@ change signals, and serialization (save/load) of project files.
     \item \href{#method-PHRSession-get_module_signal}{\code{PHRSession$get_module_signal()}}
     \item \href{#method-PHRSession-has_module}{\code{PHRSession$has_module()}}
     \item \href{#method-PHRSession-list_modules}{\code{PHRSession$list_modules()}}
+    \item \href{#method-PHRSession-get_report}{\code{PHRSession$get_report()}}
+    \item \href{#method-PHRSession-set_report}{\code{PHRSession$set_report()}}
     \item \href{#method-PHRSession-remove_module}{\code{PHRSession$remove_module()}}
     \item \href{#method-PHRSession-get_project_name}{\code{PHRSession$get_project_name()}}
     \item \href{#method-PHRSession-set_project_name}{\code{PHRSession$set_project_name()}}
@@ -291,6 +293,46 @@ yields the current module object.
   }
   \subsection{Returns}{
     Character vector.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-get_report"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-get_report}{}}}
+\subsection{\code{PHRSession$get_report()}}{
+  Get the Report object stored in the session (non-reactive).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$get_report()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A \code{phr::Report} object, or \code{NULL}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-set_report"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-set_report}{}}}
+\subsection{\code{PHRSession$set_report()}}{
+  Store the app's \code{phr::Report} object (or any \code{phr::Document} subclass
+defined in the host app) in the session. It is saved with the project
+and enables the Reporting tab (\code{\link[=mod_phr_reporting_server]{mod_phr_reporting_server()}}).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$set_report(report, serializable = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{report}}{An R6 Report object, or \code{NULL} to remove it.}
+      \item{\code{serializable}}{Logical; whether it is saved with the project.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns self.
   }
 }
 

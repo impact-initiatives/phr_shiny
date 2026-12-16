@@ -62,7 +62,9 @@ Datasets are declared in \code{groups}. Each group has an \code{id}, a \code{tit
 (the import tab it appears under) and a list of \code{slots}; a slot has a \code{key},
 a \code{label}, a \code{class} (name of a \code{phr} Data class generator), a \code{link} flag
 (does the slot accept a link column to the parent dataset) and a \code{pattern}
-used to pre-select a matching sheet. When \code{shared_file = TRUE} all slots of
+used to pre-select a matching sheet. A slot may also carry \code{args}, a named
+list of extra arguments passed to the class constructor on import.
+When \code{shared_file = TRUE} all slots of
 the group are sheets of one file, uploaded through the group's first slot,
 whose dataset is the \emph{parent} the other slots are linked to.
 }

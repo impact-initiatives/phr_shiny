@@ -17,6 +17,7 @@ phr_goals_config(
  },
   secondary_sources = TRUE,
   framework_svg = TRUE,
+  objectives = TRUE,
   complete_key = "goals_complete"
 )
 }
@@ -45,6 +46,10 @@ schema data frame.}
 Secondary tab.}
 
 \item{framework_svg}{Show the framework diagram next to the tabs.}
+
+\item{objectives}{Show the objectives tabs (Primary, Secondary, Full
+Objectives, Issues) next to "Assessment Info"; \code{FALSE} shows only the
+Assessment Info content.}
 
 \item{complete_key}{Name of the session completion flag toggled by the
 "Mark Complete" button.}

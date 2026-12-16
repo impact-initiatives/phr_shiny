@@ -66,7 +66,7 @@ phr_goals_section_ui <- function(s, ns) {
   rows
 }
 
-phr_goals_panel_ui <- function(p, ns) {
+phr_goals_panel_ui <- function(p, ns, collapse = TRUE) {
   tx <- phrutils::phr_txt
   body <- switch(p$kind,
     form = shiny::div(
@@ -100,25 +100,33 @@ phr_goals_panel_ui <- function(p, ns) {
       shiny::br(),
       rhandsontable::rHandsontableOutput(ns(p$id)))
   )
+  if (!isTRUE(collapse)) return(body)
   shinyBS::bsCollapsePanel(title = tx(p$title), style = "primary", body)
 }
 
-phr_goals_groups_ui <- function(config, ns) {
+phr_goals_groups_ui <- function(config, ns, collapse = TRUE, extras = list()) {
   tx <- phrutils::phr_txt
   groups <- vapply(config$info_panels, function(p) p$group %||% NA_character_, character(1))
   group_names <- unique(groups[!is.na(groups)])
   if (!length(group_names)) return(NULL)
-  collapse <- function(id, panels) do.call(shinyBS::bsCollapse, c(
-    list(id = ns(id), multiple = TRUE, open = NULL),
-    lapply(panels, phr_goals_panel_ui, ns = ns)))
+  panels_ui <- function(id, panels) {
+    if (isTRUE(collapse)) {
+      do.call(shinyBS::bsCollapse, c(
+        list(id = ns(id), multiple = TRUE, open = NULL),
+        lapply(panels, phr_goals_panel_ui, ns = ns)))
+    } else {
+      shiny::tagList(lapply(panels, phr_goals_panel_ui, ns = ns, collapse = FALSE))
+    }
+  }
   shiny::tagList(
     shiny::br(),
     do.call(shiny::tabsetPanel, c(
       list(id = ns("info_groups")),
       lapply(group_names, function(g) shiny::tabPanel(
         title = tx(g), shiny::br(),
-        collapse(paste0("assessment_info_collapse_", make.names(g)),
-                 config$info_panels[!is.na(groups) & groups == g])))))
+        panels_ui(paste0("assessment_info_collapse_", make.names(g)),
+                  config$info_panels[!is.na(groups) & groups == g]),
+        extras[[g]]))))
   )
 }
 
@@ -126,9 +134,14 @@ phr_goals_groups_ui <- function(config, ns) {
 #' @param groups_inline Show the grouped info panels (tabset) under the
 #'   Assessment Info panels. Set `FALSE` to place them elsewhere with
 #'   `mod_phr_goals_groups_ui()`.
+#' @param collapse Wrap each grouped panel in a collapse box (default) or show
+#'   its inputs directly.
+#' @param extras Named list (names are group names) of UI appended to the end
+#'   of that group's tab.
 #' @export
-mod_phr_goals_groups_ui <- function(id, config = phr_goals_config()) {
-  phr_goals_groups_ui(config, shiny::NS(id))
+mod_phr_goals_groups_ui <- function(id, config = phr_goals_config(), collapse = TRUE,
+                                    extras = list()) {
+  phr_goals_groups_ui(config, shiny::NS(id), collapse = collapse, extras = extras)
 }
 
 #' @rdname mod_phr_goals

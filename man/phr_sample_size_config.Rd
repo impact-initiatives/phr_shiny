@@ -12,7 +12,10 @@ phr_sample_size_config(
   site_methods = phr_default_site_methods(),
   hh_methods = phr_default_hh_methods(),
   site_method_designs = phr_default_site_method_designs(),
-  selected_calculators = names(calculators)
+  selected_calculators = names(calculators),
+  sample_fields = NULL,
+  frame_fields = NULL,
+  design_methods = NULL
 )
 
 phr_default_site_methods()
@@ -36,6 +39,24 @@ mapped have no design, so calculators reject them.}
 
 \item{selected_calculators}{Ids of \code{calculators} pre-selected in "Select
 Calculation(s) to Add". Defaults to all.}
+
+\item{sample_fields}{Optional named character vector mapping survey design
+codes to the protocol field holding that design's \code{Sample} object, for
+example \code{c(RHS = "..sample_rhs", CBS = "..sample_cbs")}. When set, the
+module shows a Design selector and a Sample Table design switch, and
+strata are added to (and read from) the selected design's object. The
+default \code{NULL} uses the single \code{"sample_object"} field.}
+
+\item{frame_fields}{Optional named character vector, same names as
+\code{sample_fields}, mapping each design to the protocol field holding its
+\code{SamplingFrame}. When set, the Sampling tab gets a Design select and an
+"Add Blank Frame" button. The default \code{NULL} uses \code{"sampling_frame"}.}
+
+\item{design_methods}{Optional named list, one element per design, each a
+list with \code{site} (named vector of 1st stage methods) and \code{hh} (named vector
+of 2nd stage methods, or \code{NULL} when the design has no 2nd stage). The
+method selects follow the selected Design. Default \code{NULL} offers
+\code{site_methods} and \code{hh_methods} for all designs.}
 }
 \value{
 A list of class \code{phr_sample_size_config}.
