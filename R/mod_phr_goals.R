@@ -104,7 +104,7 @@ phr_goals_panel_ui <- function(p, ns, collapse = TRUE) {
   shinyBS::bsCollapsePanel(title = tx(p$title), style = "primary", body)
 }
 
-phr_goals_groups_ui <- function(config, ns, collapse = TRUE, extras = list()) {
+phr_goals_groups_ui <- function(config, ns, collapse = TRUE, extras = list(), headers = list()) {
   tx <- phrutils::phr_txt
   groups <- vapply(config$info_panels, function(p) p$group %||% NA_character_, character(1))
   group_names <- unique(groups[!is.na(groups)])
@@ -123,7 +123,8 @@ phr_goals_groups_ui <- function(config, ns, collapse = TRUE, extras = list()) {
     do.call(shiny::tabsetPanel, c(
       list(id = ns("info_groups")),
       lapply(group_names, function(g) shiny::tabPanel(
-        title = tx(g), shiny::br(),
+        title = tx(g), value = g, shiny::br(),
+        headers[[g]],
         panels_ui(paste0("assessment_info_collapse_", make.names(g)),
                   config$info_panels[!is.na(groups) & groups == g]),
         extras[[g]]))))
@@ -138,10 +139,15 @@ phr_goals_groups_ui <- function(config, ns, collapse = TRUE, extras = list()) {
 #'   its inputs directly.
 #' @param extras Named list (names are group names) of UI appended to the end
 #'   of that group's tab.
+#' @param headers Named list (names are group names) of UI placed at the top
+#'   of that group's tab. Group tabs have the group name as their `value`, so
+#'   they can be shown or hidden with [shiny::showTab()]/[shiny::hideTab()] on
+#'   the `info_groups` tabset.
 #' @export
 mod_phr_goals_groups_ui <- function(id, config = phr_goals_config(), collapse = TRUE,
-                                    extras = list()) {
-  phr_goals_groups_ui(config, shiny::NS(id), collapse = collapse, extras = extras)
+                                    extras = list(), headers = list()) {
+  phr_goals_groups_ui(config, shiny::NS(id), collapse = collapse, extras = extras,
+                      headers = headers)
 }
 
 #' @rdname mod_phr_goals
