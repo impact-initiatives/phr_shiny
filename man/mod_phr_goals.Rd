@@ -11,7 +11,8 @@ mod_phr_goals_groups_ui(
   id,
   config = phr_goals_config(),
   collapse = TRUE,
-  extras = list()
+  extras = list(),
+  headers = list()
 )
 
 mod_phr_goals_ui(id, config = phr_goals_config(), groups_inline = TRUE)
@@ -28,6 +29,11 @@ its inputs directly.}
 
 \item{extras}{Named list (names are group names) of UI appended to the end
 of that group's tab.}
+
+\item{headers}{Named list (names are group names) of UI placed at the top
+of that group's tab. Group tabs have the group name as their \code{value}, so
+they can be shown or hidden with \code{\link[shiny:showTab]{shiny::showTab()}}/\code{\link[shiny:hideTab]{shiny::hideTab()}} on
+the \code{info_groups} tabset.}
 
 \item{groups_inline}{Show the grouped info panels (tabset) under the
 Assessment Info panels. Set \code{FALSE} to place them elsewhere with
