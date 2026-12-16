@@ -7,7 +7,7 @@
 \alias{phr_goals_timeline_panel}
 \title{Panels of the "Assessment Info" tab}
 \usage{
-phr_goals_form_panel(title, sections)
+phr_goals_form_panel(title, sections, group = NULL)
 
 phr_goals_table_panel(
   title,
@@ -23,6 +23,10 @@ phr_goals_timeline_panel(title, phases)
 \item{title}{Panel title.}
 
 \item{sections}{List of \code{phr_goals_section()}.}
+
+\item{group}{Optional group name. Panels without a group are shown above
+the "Assessment Info" tabset; panels sharing a group are collected in one
+tab (named after the group) of a tabset below.}
 
 \item{id}{Id of the table (also its metadata role).}
 
