@@ -110,8 +110,8 @@ phr_calc_result <- function(label, outputId) {
 #'   default `NULL` uses the single `"sample_object"` field.
 #' @param frame_fields Optional named character vector, same names as
 #'   `sample_fields`, mapping each design to the protocol field holding its
-#'   `SamplingFrame`. When set, the Sampling tab gets a Design select and an
-#'   "Add Blank Frame" button. The default `NULL` uses `"sampling_frame"`.
+#'   `SamplingFrame`. When set, the Sampling tab gets a Design select for the
+#'   "Add Blank Frame" button (the button itself is always shown). The default `NULL` uses `"sampling_frame"`.
 #' @param design_methods Optional named list, one element per design, each a
 #'   list with `site` (named vector of 1st stage methods) and `hh` (named vector
 #'   of 2nd stage methods, or `NULL` when the design has no 2nd stage). The
