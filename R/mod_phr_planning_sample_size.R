@@ -148,8 +148,8 @@ mod_phr_planning_sample_size_ui <- function(id, config = phr_sample_size_config(
                        selectInput(ns("frame_design"), NULL,
                                    choices = names(config$frame_fields), width = "100%")
                      ) else div(),
-                     if (!is.null(config$frame_fields)) act_btn(
-                       actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal") else div(),
+                     act_btn(
+                       actionButton(ns("add_blank_frame"), "Add Blank Frame", icon = icon("table")), "teal"),
                      uiOutput(ns("reserve_btn_ui")),
                      act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
                      act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
