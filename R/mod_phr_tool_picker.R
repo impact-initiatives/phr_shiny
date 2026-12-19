@@ -19,6 +19,9 @@
 #' @param bank_tool Value of the `tool` column of the protocol's
 #'   `modified_indicator_bank` identifying this tool's indicators.
 #' @param label Human-readable tool label used in log messages.
+#' @param match_codes_fn Optional unction(protocol, bank_tool) returning the
+#'   indicator codes the \Match Objectives\ button selects. Defaults to
+#'   [phr_match_objective_codes()].
 #' @return `mod_phr_tool_picker_ui()` a [shiny::tagList]; the server returns
 #'   `NULL` invisibly.
 NULL
@@ -47,7 +50,8 @@ mod_phr_tool_picker_ui <- function(id) {
 
 #' @rdname mod_phr_tool_picker
 #' @export
-mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label = role) {
+mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label = role,
+                                       match_codes_fn = NULL) {
   force(id); force(role); force(present_field); force(bank_tool); force(label)
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -137,7 +141,8 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
       selected(avail[avail %in% as.character(codes)])
     }
     shiny::observeEvent(input$preset_match, {
-      apply_codes(phr_match_objective_codes(protocol_r()))
+      codes <- if (is.function(match_codes_fn)) match_codes_fn(protocol_r(), bank_tool) else phr_match_objective_codes(protocol_r())
+      apply_codes(codes)
     })
     preset_seen <- 0L
     shiny::observe({
