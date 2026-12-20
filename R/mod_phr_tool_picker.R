@@ -111,7 +111,7 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
       inds <- all_indicators()
       sortable::rank_list(
         text = "Selected Indicators (drag to reorder)",
-        labels = inds$indicator_name[match(selected(), inds$indicator_code)],
+        labels = inds$indicator_name[match(unique(selected()), inds$indicator_code)],
         input_id = ns("selected"),
         options = sortable::sortable_options(group = ns("indicators"))
       )
@@ -192,7 +192,7 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
       if (is.null(tool)) return()
       filters$restore()
       codes <- as.character(phr_tool_field(tool, "selected_indicator_codes") %||% character(0))
-      if (length(codes) > 0) selected(codes)
+      if (length(codes) > 0) selected(unique(codes))
     }, ignoreInit = TRUE)
 
     # ---- Keep the tool in sync with the selected list
@@ -212,7 +212,7 @@ mod_phr_tool_picker_server <- function(id, role, present_field, bank_tool, label
         chosen <- selected_indicators()
         tool <- get_tool()
         if (!is.null(tool)) tool$set(field = "..selected_indicator_codes",
-                                     value = as.character(chosen$indicator_code))
+                                     value = unique(as.character(chosen$indicator_code)))
         if (is.null(chosen) || nrow(chosen) == 0) return(NULL)
 
         tool$filter_survey_by_indicator(indicator_codes = chosen$indicator_code)
